@@ -222,6 +222,13 @@ def test_a_gerund_first_word_warns_only(subject: str) -> None:
     assert any('imperative' in w for w in found.warnings)
 
 
+def test_a_long_repeated_character_first_word_does_not_match_a_gerund() -> None:
+    """A first word remains bounded when repeated characters precede no -ing suffix."""
+    subject = 'feat: ' + 'a' * 10_000 + 'x a rule'
+
+    assert check_subject(subject).warnings == []
+
+
 @pytest.mark.parametrize(
     'subject',
     [

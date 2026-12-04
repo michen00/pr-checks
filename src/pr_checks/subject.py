@@ -79,9 +79,6 @@ _NON_IMPERATIVE = frozenset(
     }
 )
 
-# A vowel before -ing: matches adding, not bring or string.
-_ING_FORM = re.compile(r'[aeiouy].*ing$')
-
 _PLAN_ID = re.compile(r'\b(?:F\d+|S\d+|Phase\s*\d+|Slice\s*\w+)\b')
 
 _TICKET_KEY = re.compile(r'^\[[A-Z][A-Z0-9]*-[0-9]+\] ')
@@ -93,7 +90,10 @@ _SQUASH_SUFFIX = re.compile(r' \(#\d+\)$')
 def _looks_non_imperative(first_word: str) -> bool:
     """Whether the first word reads as past tense, third person or an -ing form."""
     low = first_word.lower()
-    return low in _NON_IMPERATIVE or _ING_FORM.search(low) is not None
+    is_gerund = low.endswith('ing') and any(
+        letter in 'aeiouy' for letter in low[:-3]
+    )
+    return low in _NON_IMPERATIVE or is_gerund
 
 
 def _form_problem(subject_line: str) -> str:
