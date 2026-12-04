@@ -90,9 +90,7 @@ _SQUASH_SUFFIX = re.compile(r' \(#\d+\)$')
 def _looks_non_imperative(first_word: str) -> bool:
     """Whether the first word reads as past tense, third person or an -ing form."""
     low = first_word.lower()
-    is_gerund = low.endswith('ing') and any(
-        letter in 'aeiouy' for letter in low[:-3]
-    )
+    is_gerund = low.endswith('ing') and any(letter in 'aeiouy' for letter in low[:-3])
     return low in _NON_IMPERATIVE or is_gerund
 
 
