@@ -93,10 +93,7 @@ def _looks_non_imperative(first_word: str) -> bool:
 def _form_problem(subject_line: str) -> str:
     """Return the first part of a subject that breaks the Conventional Commit form."""
     kind_end = 0
-    while (
-        kind_end < len(subject_line)
-        and subject_line[kind_end] not in '(!:\\s'
-    ):
+    while kind_end < len(subject_line) and subject_line[kind_end] not in '(!:\\s':
         kind_end += 1
     kind = subject_line[:kind_end]
     rest_start = kind_end
