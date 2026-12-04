@@ -47,6 +47,7 @@ def test_a_subject_separates_what_blocks_from_what_advises() -> None:
         ('fix(): add config precedence', 'the scope must not be empty'),
         ('fix:add config precedence', "'fix' must be followed by ': '"),
         ('fix(api) add config precedence', "'fix(api)' must be followed by ': '"),
+        ('fix(api add config precedence', "'fix' must be followed by ': '"),
         ('fix: ', "nothing follows 'fix: '"),
     ],
 )

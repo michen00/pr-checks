@@ -16,7 +16,6 @@ __all__ = (
 
 import argparse
 import re
-from typing import cast
 
 from .findings import Findings
 
@@ -39,11 +38,6 @@ CONVENTIONAL_TYPES = (
 _CONVENTIONAL = re.compile(
     r'^(?:' + '|'.join(CONVENTIONAL_TYPES) + r')'
     r'(?:\([^)]+\))?!?: (?P<subject>.+)$'
-)
-
-# Matches every string, so an error can name the part that is wrong.
-_LOOSE_FORM = re.compile(
-    r'(?P<type>[^(!:\s]*)(?P<scope>\([^)]*\))?!?(?P<rest>.*)', re.DOTALL
 )
 
 SUBJECT_MAX_DEFAULT = 50
@@ -98,8 +92,23 @@ def _looks_non_imperative(first_word: str) -> bool:
 
 def _form_problem(subject_line: str) -> str:
     """Return the first part of a subject that breaks the Conventional Commit form."""
-    parts = cast('re.Match[str]', _LOOSE_FORM.fullmatch(subject_line))
-    kind, scope, rest = parts['type'], parts['scope'], parts['rest']
+    kind_end = 0
+    while (
+        kind_end < len(subject_line)
+        and subject_line[kind_end] not in '(!:\\s'
+    ):
+        kind_end += 1
+    kind = subject_line[:kind_end]
+    rest_start = kind_end
+    scope = None
+    if rest_start < len(subject_line) and subject_line[rest_start] == '(':
+        scope_end = subject_line.find(')', rest_start + 1)
+        if scope_end >= 0:
+            scope = subject_line[rest_start : scope_end + 1]
+            rest_start = scope_end + 1
+    if rest_start < len(subject_line) and subject_line[rest_start] == '!':
+        rest_start += 1
+    rest = subject_line[rest_start:]
     if kind not in CONVENTIONAL_TYPES:
         if kind.lower() in CONVENTIONAL_TYPES:
             return f"the type '{kind}' must be lowercase"
