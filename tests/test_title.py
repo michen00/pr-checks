@@ -79,6 +79,22 @@ def test_an_unusable_flag_is_a_usage_error(
     )
 
 
+def test_skipped_rules_do_not_run_and_the_log_says_so(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`--skip-rules` checks a title outside Conventional Commits for the rest."""
+    assert title.main(['Guard the empty body', '--skip-rules', 'conventional']) == 1
+    assert 'must start lowercase' in capsys.readouterr().err
+
+    options = ['--skip-rules', 'conventional,lowercase']
+    assert title.main(['Guard the empty body', *options]) == 0
+    assert capsys.readouterr().out == (
+        'title OK, conventional and lowercase not checked\n'
+    )
+    assert title.main(['Guard the empty body.', *options]) == 1
+    assert 'must not end with a period' in capsys.readouterr().err
+
+
 def test_plan_identifiers_warn_only_with_the_flag(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
