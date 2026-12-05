@@ -239,7 +239,7 @@ When your titles use types or scopes of your own, action-semantic-pull-request c
 
 The check action checks out nothing. It sets up uv with `astral-sh/setup-uv`, which also puts uv on the job's `PATH` for later steps, installs the dependencies its `uv.lock` pins, checking each hash, and runs the checks on the runner's own `python3`, which must be 3.12 or later; [`pr-checks.yml`](.github/workflows/pr-checks.yml) lists the runners CI tests it on. Unless `upload-findings` is `false`, it uploads the findings as an artifact kept for one day.
 
-The comment action downloads that artifact from the run that finished, asks the API for the open pull request whose head is that run's commit, and creates, edits or deletes one comment: the one a bot wrote that starts with `marker`. It escapes HTML and Markdown syntax in each finding and breaks each `@` mention and `#` reference, so a finding adds no HTML or Markdown link and notifies no one. A comment longer than GitHub allows, 65,536 characters, is cut, with a note that the job log and the artifact hold every finding.
+The comment action downloads that artifact from the run that finished, asks the API for the open pull request whose head is that run's commit, and creates, edits or deletes one comment: the one a bot wrote that starts with `marker`. It escapes HTML and Markdown syntax in each finding and breaks each `@` mention, `#` reference and web address, so a finding adds no HTML or link and notifies no one. A comment longer than GitHub allows, 65,536 characters, is cut, with a note that the job log and the artifact hold every finding.
 
 [SECURITY.md](SECURITY.md) says what each action reads and writes, the properties every workflow here must keep, and how to report a vulnerability.
 
