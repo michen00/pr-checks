@@ -84,7 +84,7 @@ the check fails, and the comment reads:
 
 **A template invites leftovers.** A pull request template asks for the same sections every time. An author in a hurry, or a coding agent filling the template in, can leave `<describe the change>` in place, write TBD under Testing, or delete a section the template asks for. A reviewer can miss each of these; the check reports each one.
 
-**A finding has to reach the author.** An annotation appears on the Checks tab, which an author may not open. The comment puts the findings in the pull request's conversation, where the author already reads. It stays one comment however many pushes follow, and it is deleted once there is nothing left to fix.
+**A finding has to reach the author.** An annotation appears on the Checks tab, which an author may not open. The comment puts the findings in the pull request's conversation, where the author already reads.
 
 **A comment needs a write token, and a pull request must not get one.** A fork's pull request runs with a read-only token, so the check cannot comment on it. The usual way around that, `pull_request_target`, gives a write token to a run that the pull request starts, and GitHub blocks it by default in public repositories from 2026-12-02 unless an Actions policy allows it ([GitHub changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)). Here the check uploads its findings as an artifact, and the comment runs in a workflow of its own on `workflow_run`, which GitHub takes from your default branch. The job that holds the write token runs only code you merged, and reads the findings as text.
 
@@ -184,7 +184,7 @@ Each goes under `with:` on the check action, except the last.
 
 ## What it checks
 
-An error fails the check; a warning is an annotation and does not. A pull request whose author's login ends in `[bot]`, such as Dependabot's, is not checked unless `skip-bot-authors` is `false`.
+A pull request whose author's login ends in `[bot]`, such as Dependabot's, is not checked unless `skip-bot-authors` is `false`.
 
 ### Title rules
 
@@ -250,15 +250,6 @@ The check action checks out nothing. It sets up uv with `astral-sh/setup-uv`, wh
 The comment action downloads that artifact from the run that finished, asks the API for the open pull request whose head is that run's commit, and creates, edits or deletes one comment: the one a bot wrote that starts with `marker`. It escapes HTML and Markdown link syntax in each finding, so the comment links nothing and mentions no one. A comment longer than GitHub allows, 65,536 characters, is cut, with a note that the job log and the artifact hold every finding.
 
 [SECURITY.md](SECURITY.md) says what each action reads and writes, the properties every workflow here must keep, and how to report a vulnerability.
-
-## Development
-
-```bash
-make develop   # install the dependencies and the git hooks
-make check     # tidy, run the pre-commit hooks, then the tests
-make test      # run the tests with coverage
-make help      # list every target
-```
 
 ## Documentation [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/michen00/pr-checks)
 
