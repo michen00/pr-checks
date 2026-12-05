@@ -3,6 +3,7 @@
 [![Build Status](https://img.shields.io/github/actions/workflow/status/michen00/pr-checks/CI.yml?branch=main&style=plastic)](https://github.com/michen00/pr-checks/actions/workflows/CI.yml)
 [![Coverage](https://img.shields.io/codecov/c/github/michen00/pr-checks?style=plastic)](https://codecov.io/gh/michen00/pr-checks)
 [![Release](https://img.shields.io/github/v/release/michen00/pr-checks?style=plastic)](https://github.com/michen00/pr-checks/releases)
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-PR%20checks-blue?logo=github&style=plastic)](https://github.com/marketplace/actions/pr-checks)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=plastic)](CONTRIBUTING.md)
 [![License](https://img.shields.io/github/license/michen00/pr-checks?style=plastic)](LICENSE)
 
