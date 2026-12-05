@@ -6,7 +6,7 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=plastic)](CONTRIBUTING.md)
 [![License](https://img.shields.io/github/license/michen00/pr-checks?style=plastic)](LICENSE)
 
-Two GitHub Actions that check a pull request's title and description while the pull request is open. The check action fails a title that breaks the rules for a commit subject, and reports text that a description's template left behind. The comment action posts what the check found as one comment on the pull request.
+Two GitHub Actions that check a pull request's title and description while the pull request is open. A squash merge can make the title the subject of a commit on `main`, so the check action fails a title that breaks the rules for a commit subject. It also reports text that a description's template left behind. The comment action posts what the check found as one comment on the pull request.
 
 ## What it does
 
@@ -78,19 +78,9 @@ the check fails, and the comment reads:
 
 <!-- markdownlint-enable MD036 -->
 
-## Why
-
-**The title becomes the commit subject.** A squash merge adds a pull request to `main` as one commit, and GitHub fills in that commit's subject from the pull request's title: always for a pull request with more than one commit, and for one with a single commit too when the repository's squash setting says so. Once merged, the subject cannot change without rewriting `main`. A title such as `Fixed the uploader.` looks acceptable in the list of open pull requests, yet it fails three title rules: it has no type, it opens on a capital, and it ends with a period. Its first word also draws the `imperative` warning. A reviewer reads a title for what the change does, not for its length or the mood of its first verb.
-
-**Authors leave template text in place.** A pull request template asks for the same sections every time. An author in a hurry, or a coding agent filling the template in, can leave `<describe the change>` in place, write TBD under Testing, or delete a section the template asks for. A reviewer can miss each of these; the check reports each one.
-
-**The author has to see each finding.** An annotation appears on the Checks tab, which an author may not open. The comment puts the findings in the pull request's conversation, where the author already reads.
-
-**A comment needs a write token, which a pull request's run must not hold.** A fork's pull request runs with a read-only token, so the check cannot comment on it. The usual alternative, `pull_request_target`, gives a write token to a run that the pull request starts. GitHub blocks `pull_request_target` by default in public repositories from 2026-12-02, unless an Actions policy allows it ([GitHub changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)). Here the check uploads its findings as an artifact, and the comment runs in a workflow of its own on `workflow_run`, which GitHub takes from your default branch. The job that holds the write token runs only your default branch's workflow file and the action commit you pinned, and reads the findings as text.
-
 ## Quickstart
 
-Two workflow files: the first checks each pull request, and the second posts the findings as a comment. The first file works without the second. [Step 3](#3-pin-a-release) says what replaces `<commit SHA> # vX.Y.Z` in both.
+Two workflow files: the first checks each pull request, and the second posts the findings as a comment. The first file works without the second. Keep them separate: the second needs a write token, and a `pull_request` run for a fork's pull request gets a read-only one. [Step 3](#3-pin-a-release) says what replaces `<commit SHA> # vX.Y.Z` in both.
 
 ### 1. Check each pull request
 
