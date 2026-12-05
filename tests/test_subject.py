@@ -1,8 +1,20 @@
 """Tests for the subject rules a title and a commit subject share."""
 
+import argparse
+import re
+
 import pytest
 
-from pr_checks.subject import check_subject, max_length_argument, parse_max_length
+from pr_checks.findings import Findings
+from pr_checks.subject import (
+    Rule,
+    check_subject,
+    max_length_argument,
+    parse_max_length,
+    parse_rules,
+    rules_argument,
+    unchecked_note,
+)
 
 __all__ = ()
 
@@ -35,6 +47,43 @@ def test_a_subject_separates_what_blocks_from_what_advises() -> None:
     assert found.warnings == ["subject: subject may not be imperative ('added')"]
 
 
+def test_a_caller_can_check_the_length_without_the_form() -> None:
+    """Skip the rules a repository does not follow, and the others still run.
+
+    A repository whose titles are plain sentences skips the Conventional Commit form
+    and, because its titles open on a capital, the lowercase rule. The length and the
+    final period are still checked.
+    """
+    plain = {Rule.CONVENTIONAL, Rule.LOWERCASE}
+
+    assert check_subject('Guard the empty body', skip=plain).ok
+    long_title = 'Guard the empty body against a missing descriptions'  # 51 chars
+    assert check_subject(long_title, skip=plain).errors == [
+        'subject: 51 chars exceeds hard max 50; cut at least 1'
+    ]
+
+
+def test_every_rule_runs_whatever_the_others_find() -> None:
+    """A line that breaks the form is still checked for everything else.
+
+    The author sees every problem at once rather than one per push.
+    """
+    found = check_subject('Added retries to the uploader.')
+
+    assert found.errors == [
+        (
+            "subject: not Conventional Commit form 'type(scope): subject', because "
+            "there is no 'type: ' prefix"
+        ),
+        'subject: must not end with a period',
+        (
+            "subject: subject must start lowercase ('Added'); if that word is a name "
+            'or an acronym, open on another word'
+        ),
+    ]
+    assert found.warnings == ["subject: subject may not be imperative ('Added')"]
+
+
 # -- Errors: certain problems block --
 
 
@@ -47,6 +96,8 @@ def test_a_subject_separates_what_blocks_from_what_advises() -> None:
         ('fix(): add config precedence', 'the scope must not be empty'),
         ('fix:add config precedence', "'fix' must be followed by ': '"),
         ('fix(api) add config precedence', "'fix(api)' must be followed by ': '"),
+        ('fix(api add config precedence', "'fix' must be followed by ': '"),
+        ('docs:add a guide', "'docs' must be followed by ': '"),
         ('fix: ', "nothing follows 'fix: '"),
     ],
 )
@@ -199,6 +250,150 @@ def test_the_argparse_type_returns_the_parsed_maximum() -> None:
     """The `--max-length` type hands the check a number, or None for `off`."""
     assert max_length_argument('72') == 72
     assert max_length_argument('off') is None
+
+
+def test_a_skipped_length_is_an_unchecked_one() -> None:
+    """Skipping the length rule passes a long line, as no maximum does."""
+    assert check_subject('feat: ' + 'a' * 194, skip={Rule.LENGTH}).ok  # 200 chars
+
+
+# -- Skipping rules --
+
+# Breaks every rule: no type prefix, 60 characters, a final period, and a first word
+# that is capitalized and in the past tense.
+_BREAKS_EVERY_RULE = 'Added retries to the uploader and to the downloader as well.'
+
+_FINDING_OF = {
+    Rule.CONVENTIONAL: 'not Conventional Commit form',
+    Rule.LENGTH: 'exceeds hard max',
+    Rule.PERIOD: 'must not end with a period',
+    Rule.LOWERCASE: 'must start lowercase',
+    Rule.IMPERATIVE: 'may not be imperative',
+}
+
+
+def _rules_reported(found: Findings) -> set[Rule]:
+    """Return the rules `found` holds a finding of."""
+    messages = [*found.errors, *found.warnings]
+    return {
+        rule
+        for rule, marker in _FINDING_OF.items()
+        if any(marker in message for message in messages)
+    }
+
+
+def test_the_sample_breaks_every_rule() -> None:
+    """With nothing skipped, the sample line draws a finding from every rule."""
+    assert set(_FINDING_OF) == set(Rule)
+    assert _rules_reported(check_subject(_BREAKS_EVERY_RULE)) == set(Rule)
+
+
+@pytest.mark.parametrize('rule', list(Rule), ids=str)
+def test_a_skipped_rule_is_the_only_one_not_reported(rule: Rule) -> None:
+    """Skipping one rule removes its finding and no other."""
+    found = check_subject(_BREAKS_EVERY_RULE, skip={rule})
+    assert _rules_reported(found) == set(Rule) - {rule}
+
+
+def test_skipping_every_rule_reports_nothing() -> None:
+    """With every rule skipped, even the worst line is clean."""
+    assert check_subject(_BREAKS_EVERY_RULE, skip=set(Rule)) == Findings()
+
+
+@pytest.mark.parametrize(
+    ('subject', 'first_word'),
+    [
+        pytest.param('Guard the empty body', 'Guard', id='no prefix'),
+        pytest.param('deps: Bump the lock', 'Bump', id='unknown type'),
+        pytest.param('api(v2)!: Drop a field', 'Drop', id='scope and marker'),
+        pytest.param('[PLT-12] Add a rule', 'Add', id='ticket key'),
+    ],
+)
+def test_without_the_form_rule_the_first_word_follows_any_prefix(
+    subject: str, first_word: str
+) -> None:
+    """The first word is the description's: past a `word(scope)!: ` prefix of any word.
+
+    Without a prefix, the description is the whole line.
+    """
+    found = check_subject(subject, skip={Rule.CONVENTIONAL})
+    assert found.errors == [
+        (
+            f"subject: subject must start lowercase ('{first_word}'); if that word is "
+            'a name or an acronym, open on another word'
+        )
+    ]
+
+
+@pytest.mark.parametrize(
+    ('setting', 'rules'),
+    [
+        pytest.param('', set(), id='empty'),
+        pytest.param('conventional', {Rule.CONVENTIONAL}, id='one'),
+        pytest.param(
+            'Conventional, LOWERCASE',
+            {Rule.CONVENTIONAL, Rule.LOWERCASE},
+            id='commas, any case',
+        ),
+        pytest.param(
+            '\n  conventional\n  lowercase\n',
+            {Rule.CONVENTIONAL, Rule.LOWERCASE},
+            id='YAML block',
+        ),
+        pytest.param('period,,period', {Rule.PERIOD}, id='repeated'),
+    ],
+)
+def test_rule_names_parse_from_any_separator(setting: str, rules: set[Rule]) -> None:
+    """Names are separated by spaces, commas or newlines, and read in any case."""
+    assert parse_rules(setting) == rules
+
+
+@pytest.mark.parametrize(
+    ('setting', 'unknown'),
+    [
+        ('conventional case', "unknown rule 'case'"),
+        ('case, mood', "unknown rules 'case', 'mood'"),
+    ],
+)
+def test_an_unknown_rule_name_is_an_error(setting: str, unknown: str) -> None:
+    """The error names each unknown name, then every rule there is."""
+    message = f'{unknown}; the rules are conventional, length, period, lowercase, '
+    with pytest.raises(ValueError, match=re.escape(message + 'imperative')):
+        parse_rules(setting)
+
+
+def test_the_argparse_type_returns_the_parsed_rules() -> None:
+    """The `--skip-rules` type hands the check rules, and refuses an unknown name."""
+    assert rules_argument('period') == {Rule.PERIOD}
+    with pytest.raises(argparse.ArgumentTypeError, match="unknown rule 'nope'"):
+        rules_argument('nope')
+
+
+@pytest.mark.parametrize(
+    ('skip', 'max_length', 'note'),
+    [
+        pytest.param(set(), 50, '', id='every rule ran'),
+        pytest.param(set(), None, ', length not checked', id='no maximum'),
+        pytest.param({Rule.LENGTH}, 50, ', length not checked', id='length skipped'),
+        pytest.param(
+            {Rule.LOWERCASE, Rule.CONVENTIONAL},
+            50,
+            ', conventional and lowercase not checked',
+            id='two, in rule order',
+        ),
+        pytest.param(
+            {Rule.IMPERATIVE, Rule.CONVENTIONAL},
+            None,
+            ', conventional, length and imperative not checked',
+            id='three',
+        ),
+    ],
+)
+def test_the_note_names_each_rule_that_did_not_run(
+    skip: set[Rule], max_length: int | None, note: str
+) -> None:
+    """The verdict's note lists the unchecked rules in the order they run."""
+    assert unchecked_note(skip, max_length) == note
 
 
 # -- Warnings: judgments advise and never block --

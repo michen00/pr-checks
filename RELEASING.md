@@ -6,8 +6,8 @@ The flow is automated except for one approval, which stands between a merged pul
 
 ## Default flow
 
-1. **Release PR** (`.github/workflows/release-pr.yml`) opens the release PR by itself when a commit worth releasing lands on `main`. Every Conventional Commit type bumps at least the patch version, so the version alone cannot decide that; the workflow counts the commits `cliff.toml` puts in its features, fixes, performance and revert groups, plus any marked breaking. Run the workflow by hand, or `make release-pr`, to choose the version or to release a batch with none of those; a manual run skips that count. Leave `version` empty to derive it with `git cliff --bumped-version`, or pass `X.Y.Z` or `vX.Y.Z`. The pull request stamps the version into `CHANGELOG.md`, `pyproject.toml` and `uv.lock`, points the README's `@vN` references at the release's major tag, and is committed through the API, so GitHub signs its commit.
-1. **Start its checks.** GitHub starts no workflow for a pull request that the default token opened. Close the release PR and reopen it, and the required checks run. Closing it tags nothing.
+1. **Release PR** (`.github/workflows/release-pr.yml`) opens the release PR by itself when a commit worth releasing lands on `main`. Every Conventional Commit type bumps at least the patch version, so the version alone cannot decide that; the workflow counts the commits `cliff.toml` puts in its features, fixes, performance and revert groups, plus any marked breaking. Run the workflow by hand, or `make release-pr`, to choose the version or to release a batch with none of those; a manual run skips that count. Leave `version` empty to derive it with `git cliff --bumped-version`, or pass `X.Y.Z` or `vX.Y.Z`. The pull request stamps the version into `CHANGELOG.md`, `pyproject.toml` and `uv.lock`, points the README's `@vN` references at the release's major tag, and is committed through the API, so GitHub signs its commit. Its description quotes the release's `CHANGELOG.md` section.
+1. **Start its checks, if they have not started.** Release PR opens the release PR as the repository's GitHub App, so its required checks start by themselves. Without the App's `APP_CLIENT_ID` variable and `APP_PRIVATE_KEY` secret, or when its token cannot be minted, the default token opens the pull request instead, and GitHub starts no workflow for a pull request the default token opened. Close that release PR and reopen it, and the required checks run. Closing it tags nothing.
 1. **Review and merge it** with its title, `chore(release): prepare vX.Y.Z`, as the commit's subject.
 1. **Release Tag** (`.github/workflows/release-tag.yml`) starts when that commit lands on `main`, and waits on the protected `release` environment.
 1. **Approve the release.** Run `make release-approve`. It finds the waiting Release Tag run, shows the tag it will create, the major tag it will move and the commit both will point at, and asks you to confirm. The run can also be approved from its page on GitHub. Rejecting it leaves no tag behind.
@@ -67,9 +67,12 @@ gh api -X POST repos/michen00/pr-checks/environments/release/deployment-branch-p
   -f name=main -f type=branch
 
 # 2. Generate a dedicated release key (not your personal key), with a passphrase.
+#    Its email becomes every tag's tagger email, so use your GitHub noreply
+#    address, which this computes and which is a verified address on your account.
 PASSPHRASE='<choose-a-strong-passphrase>'
+EMAIL="$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
 gpg --batch --passphrase "$PASSPHRASE" \
-  --quick-generate-key 'pr-checks release <you@example.com>' rsa4096 sign 2y
+  --quick-generate-key "pr-checks release <$EMAIL>" rsa4096 sign 2y
 
 # 3. Note its fingerprint.
 gpg --list-secret-keys --keyid-format=long
@@ -87,6 +90,15 @@ gpg --armor --export <FINGERPRINT>
 ```
 
 Piping the export into `gh secret set` leaves no key file on disk. Confirm the secrets landed with `gh secret list --env release --repo michen00/pr-checks`. Without the private key, Release Tag fails at the import step and creates no tag; a GitHub App token cannot stand in for it, because GitHub signs commits it creates through the API but never an annotated tag. The key expires in two years; rotate it by repeating steps 2 to 5.
+
+Release Tag's import step sets git's name and email from the key's primary user ID, so the key's email is the tagger email of every tag it signs. GitHub marks a signed tag Verified only when that email is a verified address on the account that holds the public key and is one of the key's user IDs. A `vX.Y.Z` tag whose tagger email fails that test stays Unverified, because `version-tags-immutable` keeps it from being replaced; the major tag is replaced at the next release. Check a new tag with:
+
+```bash
+sha="$(gh api repos/michen00/pr-checks/git/refs/tags/vX.Y.Z --jq .object.sha)"
+gh api "repos/michen00/pr-checks/git/tags/$sha" --jq '{tagger: .tagger.email, verified: .verification.verified}'
+```
+
+To change the email of an existing key, add the new user ID and revoke the old one with `gpg --quick-add-uid <FINGERPRINT> 'pr-checks release <EMAIL>'` and `gpg --quick-revoke-uid <FINGERPRINT> 'pr-checks release <OLD-EMAIL>'`, then repeat steps 4 and 5, deleting the old public key at <https://github.com/settings/keys> first.
 
 ## Verifying a release
 

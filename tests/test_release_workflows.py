@@ -42,6 +42,27 @@ def _steps(workflow: dict[Any, Any], job: str) -> dict[str, dict[str, Any]]:
     return {step.get('name', ''): step for step in workflow['jobs'][job]['steps']}
 
 
+def _names(setting: str) -> set[str]:
+    """Return the names in a comma- or newline-separated list, in lowercase."""
+    return {
+        name.strip().lower()
+        for line in setting.splitlines()
+        for name in line.split(',')
+        if name.strip()
+    }
+
+
+def test_the_catch_up_leaves_the_release_pr_alone() -> None:
+    """The release PR carries a label the catch-up excludes.
+
+    Release PR rebuilds its branch on the same push to main that starts a catch-up,
+    so a catch-up merge there would race it.
+    """
+    labels = _steps(_workflow('release-pr.yml'), 'release-pr')['Create release PR']
+    catch_up = _steps(_workflow('pr-catchup.yml'), 'catch-up')['Catch up pull requests']
+    assert _names(labels['with']['labels']) & _names(catch_up['with']['exclude-labels'])
+
+
 def test_release_tag_runs_only_for_a_release_commit_pushed_to_main() -> None:
     """Release Tag runs on a push to main whose head commit is a release PR's.
 
@@ -105,12 +126,14 @@ def test_the_write_job_of_release_pr_runs_no_tool_of_the_repository() -> None:
     """The job holding the write token runs no tool the prepare job installs.
 
     git-cliff, uv, pre-commit and the tests run under the read-only token, and their
-    output reaches the write job as an artifact.
+    output reaches the write job as an artifact. The job runs pinned actions only,
+    one of which mints the App's token.
     """
     steps = _workflow('release-pr.yml')['jobs']['release-pr']['steps']
     actions = {step['uses'].split('@')[0] for step in steps if 'uses' in step}
     assert actions == {
         'actions/checkout',
+        'actions/create-github-app-token',
         'actions/download-artifact',
         'peter-evans/create-pull-request',
     }
@@ -118,6 +141,25 @@ def test_the_write_job_of_release_pr_runs_no_tool_of_the_repository() -> None:
         script = step.get('run', '')
         for tool in ('uv ', 'nox', 'pre-commit', 'git cliff', 'scripts/'):
             assert tool not in script, (step.get('name'), tool)
+
+
+def test_the_release_pr_opens_without_the_app() -> None:
+    """The App opens the release PR when it can, and the default token otherwise.
+
+    A pull request the App opens starts its checks, and one the default token opens
+    does not, so the App is preferred. A missing App, or a failed mint, must not
+    stop a release, so the mint may fail and the default token stands in.
+    """
+    steps = _steps(_workflow('release-pr.yml'), 'release-pr')
+    mint = steps['Mint an App token']
+    assert mint['if'] == "vars.APP_CLIENT_ID != ''"
+    assert mint['continue-on-error'] is True
+    assert {key for key in mint['with'] if key.startswith('permission-')} == {
+        'permission-contents',
+        'permission-pull-requests',
+    }
+    opened_with = steps['Create release PR']['with']['token']
+    assert opened_with == '${{ steps.app-token.outputs.token || github.token }}'
 
 
 def test_the_worthiness_gate_counts_the_groups_cliff_toml_releases() -> None:

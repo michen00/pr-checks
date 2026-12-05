@@ -2,7 +2,7 @@
 
 ## Project
 
-- This repository is to publish GitHub Actions that check a pull request's title and description before it merges. It holds the check action, `action.yml`, and the comment action, `comment/action.yml`; the first release is to follow.
+- This repository publishes GitHub Actions that check a pull request's title and description before it merges: the check action, `action.yml`, and the comment action, `comment/action.yml`.
 - No pull request text may reach a shell through a `${{ }}` expression in a `run:` block. Read [SECURITY.md](../SECURITY.md) before changing a workflow.
 
 ## 1) High‑Level Details

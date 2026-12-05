@@ -54,13 +54,16 @@ if ! [[ ${pr_number} =~ ^[1-9][0-9]*$ ]]; then
 fi
 
 # A finding can quote the author, so it renders as text in one list item: no HTML, link,
-# block, mention or issue reference. `&` goes first; later rules add ampersands.
+# block, mention or issue reference. `&` goes first; later rules add ampersands. GitHub
+# links a bare http:// or https:// address in any case, and a www. one, so a zero-width
+# space goes after the colon of :/ and before the dot of www., as after @ and #.
 zero_width_space="$(printf '\342\200\213')"
 readonly zero_width_space
 escape_for_markdown() {
   tr -d '\r\v\f' |
     sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' -e 's/[][`*_~#\\]/\\&/g' \
-      -e "s/[@#]/&${zero_width_space}/g"
+      -e "s/[@#]/&${zero_width_space}/g" -e "s|:/|:${zero_width_space}/|g" \
+      -e "s/\([Ww][Ww][Ww]\)\./\1${zero_width_space}./g"
 }
 
 body_file="$(mktemp)"

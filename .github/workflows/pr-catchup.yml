@@ -1,0 +1,66 @@
+---
+name: Pull request catch-up
+
+# main's ruleset requires a pull request to be up to date before it merges, so each
+# push to main leaves the other open pull requests behind. This merges main into
+# each one that comes from a branch of this repository and does not conflict.
+#
+# The merges are made as the App. GitHub holds for approval the runs that a
+# github-actions[bot] commit causes, and bot-automerge approves Dependabot's pull
+# requests as github-actions, which a ruleset discounts when it is also the last
+# pusher. Without the App, the action merges with github-token and approves the
+# runs it held.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+# Not canceled: a canceled run could stop after a merge and before it approves the
+# runs that merge caused.
+concurrency:
+  group: pr-catchup
+  cancel-in-progress: false
+
+jobs:
+  catch-up:
+    name: Catch up pull requests
+    # A dispatch runs the workflow file from the ref it was dispatched from.
+    if: >-
+      github.event_name != 'workflow_dispatch'
+      || github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # The action retries a merge the App is refused with github-token, which needs
+    # all three.
+    permissions:
+      actions: write # approve the runs a github-token merge causes
+      contents: write # create a merge commit with github-token
+      pull-requests: read # list the pull requests and read whether they conflict
+    steps:
+      # Without APP_CLIENT_ID, or when minting fails, the merges use github-token.
+      - name: Mint an App token
+        id: app-token
+        if: vars.APP_CLIENT_ID != ''
+        continue-on-error: true
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      # Release PR rebuilds its branch on the same push that starts this run, so
+      # its pull request carries `do not catch up`. `[dependabot skip]` marks the
+      # merge as one Dependabot may overwrite, so it keeps updating its own pull
+      # requests after a catch-up.
+      - name: Catch up pull requests
+        uses: michen00/pr-catchup@344764a9d676de7b766682fa423e59df56d15818 # v0.1.0
+        with:
+          token: ${{ steps.app-token.outputs.token }}
+          exclude-labels: do not catch up
+          commit-message: |-
+            chore: merge {base} into #{number}
+
+            [dependabot skip]

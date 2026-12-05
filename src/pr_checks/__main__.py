@@ -15,6 +15,8 @@ holds no complete result.
 Usage:
     PR_TITLE='feat: add a rule' PR_BODY="$(cat body.md)" python -m pr_checks \\
         --required-sections $'Summary\\nTesting'
+    PR_TITLE='Add a rule' python -m pr_checks --check-body=false \\
+        --skip-title-rules='conventional lowercase'
 """
 
 from __future__ import annotations
@@ -29,7 +31,14 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from .body import check_body
-from .subject import SUBJECT_MAX_DEFAULT, check_subject, max_length_argument
+from .subject import (
+    SUBJECT_MAX_DEFAULT,
+    Rule,
+    check_subject,
+    max_length_argument,
+    rules_argument,
+    unchecked_note,
+)
 
 if TYPE_CHECKING:
     from .findings import Findings
@@ -88,6 +97,15 @@ def _parser() -> argparse.ArgumentParser:
         ),
     )
     parser.add_argument(
+        '--skip-title-rules',
+        type=rules_argument,
+        default=frozenset(),
+        help=(
+            'title rules not to run, separated by spaces or commas, from '
+            f'{", ".join(Rule)} (default: none)'
+        ),
+    )
+    parser.add_argument(
         '--required-sections',
         default='',
         help='level-two headings the body should have, one per line (default: none)',
@@ -108,16 +126,17 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _verdict(check: str, found: Findings, *, length_checked: bool) -> str:
-    """Return the line that says how a check ended."""
+def _verdict(check: str, found: Findings, *, unchecked: str = '') -> str:
+    """Return the line that says how a check ended.
+
+    `unchecked` is appended to a passing verdict, to name the rules that did not run.
+    """
     if not found.ok:
         return f'{check}: {len(found.errors)} error(s)'
     verdict = f'{check} OK'
     if found.warnings:
         verdict += ' (with warnings)'
-    if not length_checked:
-        verdict += ', length not checked'
-    return verdict
+    return verdict + unchecked
 
 
 def _record(results: dict[str, Findings], directory: Path) -> None:
@@ -145,6 +164,7 @@ def main(argv: list[str] | None = None) -> int:
                 title,
                 label='title',
                 max_length=args.max_length,
+                skip=args.skip_title_rules,
                 warn_plan_ids=args.warn_plan_ids,
             )
         if args.check_body:
@@ -154,10 +174,11 @@ def main(argv: list[str] | None = None) -> int:
                 if line.strip()
             ]
             results['body'] = check_body(os.environ.get('PR_BODY', ''), sections)
+    title_unchecked = unchecked_note(args.skip_title_rules, args.max_length)
     for check, found in results.items():
         found.publish()
-        length_checked = check != 'title' or args.max_length is not None
-        sys.stdout.write(_verdict(check, found, length_checked=length_checked) + '\n')
+        unchecked = title_unchecked if check == 'title' else ''
+        sys.stdout.write(_verdict(check, found, unchecked=unchecked) + '\n')
     if args.findings_dir is not None:
         _record(results, args.findings_dir)
     return 0 if all(found.ok for found in results.values()) else 1
