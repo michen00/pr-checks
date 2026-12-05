@@ -15,7 +15,7 @@ make develop   # sync dependencies and install the git hooks
 - Fork the repository and branch from a fresh `main`, named `<type>/<short-description>`.
 - Commit subjects are Conventional Commits. The valid types are `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `revert`, `style` and `test`, the description after the colon starts with a lowercase letter, and the whole subject runs to 50 characters at most. The `commit-msg` hooks check the form locally.
 - Keep each commit to one logical change.
-- Bring a branch up to date with `main` by merging, not rebasing, once it has been pushed.
+- Bring a branch up to date with `main` by merging, not rebasing, once it has been pushed. When `main` moves, the Pull request catch-up workflow merges it into each open pull request from a branch of this repository that does not conflict, as `chore: merge main into #N`; a fork's pull request is left to its author. Label a pull request `do not catch up` to keep it out.
 
 ## Before you open a PR
 
