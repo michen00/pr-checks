@@ -153,6 +153,70 @@ def test_the_readme_carries_a_pin_for_a_release_to_move() -> None:
     assert re.search(r'michen00/pr-checks@v\d', readme)
 
 
+_CHANGELOG = """\
+# Changelog
+
+## [0.2.0](https://github.com/michen00/pr-checks/compare/v0.1.0..v0.2.0) - 2026-12-05
+
+### Features
+
+- **(title)** skip any title rule by name
+
+## [0.1.0] - 2026-11-14
+
+### Features
+
+- **(body)** check the body
+"""
+
+
+def test_the_release_pr_body_says_what_ships(tmp_path: Path) -> None:
+    """The body names the release and quotes its changelog section, and only that.
+
+    The section's own heading is left out, because the pull request's title names
+    the release; its subheadings sit under the template's "What ships" heading.
+    """
+    changelog = tmp_path / 'CHANGELOG.md'
+    changelog.write_text(_CHANGELOG, encoding='utf-8')
+    template = _ROOT / '.github' / 'release-pr-body.md'
+
+    result = _run(_RELEASE / 'render-pr-body.sh', 'v0.2.0', template, changelog)
+
+    assert result.returncode == 0, result.stderr
+    body = result.stdout
+    assert '`v0.2.0`' in body
+    assert '## What ships\n\n### Features\n\n- **(title)** skip any title rule' in body
+    assert '## [0.2.0]' not in body
+    assert 'check the body' not in body
+    assert '@RELEASE_TAG@' not in body
+    assert '@RELEASE_NOTES@' not in body
+
+
+def test_the_release_pr_body_fails_without_the_releases_section(
+    tmp_path: Path,
+) -> None:
+    """A changelog with no section for the release exits 3, and no PR opens."""
+    changelog = tmp_path / 'CHANGELOG.md'
+    changelog.write_text(_CHANGELOG, encoding='utf-8')
+    template = _ROOT / '.github' / 'release-pr-body.md'
+
+    result = _run(_RELEASE / 'render-pr-body.sh', 'v0.3.0', template, changelog)
+
+    assert result.returncode == 3
+    assert not result.stdout
+
+
+def test_the_release_pr_body_refuses_an_invalid_tag(tmp_path: Path) -> None:
+    """A tag the parser refuses renders nothing."""
+    changelog = tmp_path / 'CHANGELOG.md'
+    changelog.write_text(_CHANGELOG, encoding='utf-8')
+
+    result = _run(_RELEASE / 'render-pr-body.sh', '0.2.0', changelog, changelog)
+
+    assert result.returncode == 2
+    assert not result.stdout
+
+
 def test_the_first_release_version_matches_the_tag_pattern() -> None:
     """With no tag yet, --bumped-version proposes a version Release PR can tag."""
     config = tomllib.loads((_ROOT / 'cliff.toml').read_text(encoding='utf-8'))
