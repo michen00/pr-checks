@@ -1,5 +1,5 @@
 #######################################################################################################
-# This .gitignore is composed of the following templates (retrieved 2026-11-11):
+# This .gitignore is composed of the following templates (retrieved 2026-12-04):
 # Language / runtime / ecosystem
 # - https://raw.githubusercontent.com/github/gitignore/main/community/Python/JupyterNotebooks.gitignore
 # - https://raw.githubusercontent.com/github/gitignore/main/Node.gitignore
@@ -205,8 +205,13 @@ vite.config.ts.timestamp-*
 # Astro generated types
 .astro/
 
-# Turbo Repo
+# Turbo Repo (https://turborepo.dev/)
 .turbo
+
+# Nx (https://nx.dev/)
+.nx/cache
+.nx/workspace-data
+.nx/migrate-runs
 
 # End of https://raw.githubusercontent.com/github/gitignore/main/Node.gitignore
 
@@ -277,6 +282,8 @@ cover/
 local_settings.py
 db.sqlite3
 db.sqlite3-journal
+db.sqlite3-wal
+db.sqlite3-shm
 
 # Flask stuff:
 instance/
@@ -1188,6 +1195,7 @@ FodyWeavers.xsd
 *.cab
 *.msi
 *.msix
+*.msixbundle
 *.msm
 *.msp
 
@@ -1209,6 +1217,7 @@ FodyWeavers.xsd
 .directory
 
 # Linux trash folder which might appear on any partition or disk
+.Trash/
 .Trash-*
 
 # .nfs files are created when an open file is removed but is still being accessed
@@ -1383,6 +1392,11 @@ gemini-debug.log
 # .tabnineignore
 # .tabnine/
 
+# Agent tool output written into the project
+.playwright-mcp/
+.remember/
+.superpowers/
+
 # GitHub Copilot
 # .github/copilot-instructions.md
 
@@ -1506,29 +1520,16 @@ Backup of *.doc*
 
 # End of https://raw.githubusercontent.com/github/gitignore/main/Global/Patch.gitignore
 
-# Claude user-specific settings
 .claude/settings.local.json
-
-# Directory for temporary files marked for deletion
 .delete-me/
-
-# Playwright MCP page snapshots and console logs, written to the working directory
 .playwright-mcp/
 
-!.gitkeep
-# `bin/` and `**/[Bb]in/*` above (virtualenv and Visual Studio) would otherwise
-# ignore a package's own bin/ directory, so re-include it.
 !src/*/bin
 !src/*/bin/**
-# `lib/` above (a build-output convention) would otherwise ignore this
-# repository's own shell helper library, silently: the files stay untracked and
-# `git add` says nothing about why.
-!scripts/lib/
-!scripts/lib/**
-# ...but the re-include is broad enough to bring back build artifacts with it,
-# so ignore those again. Last match wins, so these must follow the negations.
 src/*/bin/**/__pycache__/
 src/*/bin/**/*.py[cod]
+
+!.gitkeep
 
 # Repository-specific patterns, appended to the generated .gitignore by
 # scripts/concat-gitignores.sh. Patterns that suit any repository belong in that
@@ -1559,3 +1560,8 @@ src/*/bin/**/*.py[cod]
 # the release scripts and their tests.
 !scripts/release/
 !tests/release/
+
+# The Python template above ignores every `lib/` directory. This one holds the
+# shell helpers.
+!scripts/lib/
+!scripts/lib/**
