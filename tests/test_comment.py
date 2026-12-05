@@ -334,6 +334,31 @@ def test_a_finding_mentions_no_one_and_links_no_issue(tmp_path: Path) -> None:
     assert '#12' not in result.stdout
 
 
+@pytest.mark.parametrize(
+    'address',
+    [
+        'https://evil.example/a',
+        'HTTP://EVIL.EXAMPLE/b',
+        'www.evil.example/c',
+        'WWW.EVIL.EXAMPLE/d',
+    ],
+)
+def test_a_finding_links_no_web_address(tmp_path: Path, address: str) -> None:
+    """GitHub links a bare address, so a zero-width space after : or before . breaks it.
+
+    A placeholder such as <https://evil.example/a> is quoted with its brackets escaped,
+    which leaves the address itself for GitHub's autolinker.
+    """
+    result = _run(
+        tmp_path, warnings={'body': f'unfilled template placeholder <{address}>\n'}
+    )
+
+    posted = result.stdout.split('POST\n', 1)[1].lower()
+    assert '://' not in posted
+    assert 'www.' not in posted
+    assert ':\u200b//' in posted or 'www\u200b.' in posted
+
+
 def test_a_carriage_return_cannot_start_a_block(tmp_path: Path) -> None:
     """Markdown ends a line at a carriage return, so it is removed, and # escaped."""
     result = _run(tmp_path, warnings={'body': 'a slot\r# Heading\r> quote\n'})
