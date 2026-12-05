@@ -13,4 +13,4 @@ Release PR rebuilds this branch on each push to `main`, so the PR stays current 
 ## Testing
 
 - [x] Release PR ran the test suite on these files before opening this PR
-- [ ] CI is green: GitHub starts no workflow for a pull request the default token opened, so close and reopen this PR to start its checks. Closing it tags nothing, because Release Tag runs only when the release commit lands on `main`.
+- [ ] CI is green. Release PR opens this PR as the App when it can, and the App's pull requests start their checks. If none have started, the default token opened this PR: close and reopen it to start them. Closing it tags nothing, because Release Tag runs only when the release commit lands on `main`.

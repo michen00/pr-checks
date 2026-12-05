@@ -126,12 +126,14 @@ def test_the_write_job_of_release_pr_runs_no_tool_of_the_repository() -> None:
     """The job holding the write token runs no tool the prepare job installs.
 
     git-cliff, uv, pre-commit and the tests run under the read-only token, and their
-    output reaches the write job as an artifact.
+    output reaches the write job as an artifact. The job runs pinned actions only,
+    one of which mints the App's token.
     """
     steps = _workflow('release-pr.yml')['jobs']['release-pr']['steps']
     actions = {step['uses'].split('@')[0] for step in steps if 'uses' in step}
     assert actions == {
         'actions/checkout',
+        'actions/create-github-app-token',
         'actions/download-artifact',
         'peter-evans/create-pull-request',
     }
@@ -139,6 +141,25 @@ def test_the_write_job_of_release_pr_runs_no_tool_of_the_repository() -> None:
         script = step.get('run', '')
         for tool in ('uv ', 'nox', 'pre-commit', 'git cliff', 'scripts/'):
             assert tool not in script, (step.get('name'), tool)
+
+
+def test_the_release_pr_opens_without_the_app() -> None:
+    """The App opens the release PR when it can, and the default token otherwise.
+
+    A pull request the App opens starts its checks, and one the default token opens
+    does not, so the App is preferred. A missing App, or a failed mint, must not
+    stop a release, so the mint may fail and the default token stands in.
+    """
+    steps = _steps(_workflow('release-pr.yml'), 'release-pr')
+    mint = steps['Mint an App token']
+    assert mint['if'] == "vars.APP_CLIENT_ID != ''"
+    assert mint['continue-on-error'] is True
+    assert {key for key in mint['with'] if key.startswith('permission-')} == {
+        'permission-contents',
+        'permission-pull-requests',
+    }
+    opened_with = steps['Create release PR']['with']['token']
+    assert opened_with == '${{ steps.app-token.outputs.token || github.token }}'
 
 
 def test_the_worthiness_gate_counts_the_groups_cliff_toml_releases() -> None:
