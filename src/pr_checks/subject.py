@@ -22,7 +22,7 @@ __all__ = (
 import argparse
 import re
 from enum import StrEnum, auto
-from typing import TYPE_CHECKING, NamedTuple, cast
+from typing import TYPE_CHECKING, NamedTuple
 
 from .findings import Findings
 
@@ -65,11 +65,6 @@ _CONVENTIONAL = re.compile(
     r'^(?:' + '|'.join(CONVENTIONAL_TYPES) + r')'
     r'(?:\([^)]+\))?!?: (?P<subject>.+)$'
 )
-
-# Matches a prefix of every string. The type is what comes before the first
-# parenthesis, `!`, colon or space, and each part opens on a character the part
-# before it cannot match, so the match runs in one pass.
-_PREFIX = re.compile(r'(?P<type>[^(!:\s]*)(?P<scope>\([^)]*\))?!?')
 
 SUBJECT_MAX_DEFAULT = 50
 """The most characters a subject line may have unless the caller sets another number.
@@ -114,6 +109,37 @@ _SQUASH_SUFFIX = re.compile(r' \(#\d+\)$')
 _RULE_SEPARATOR = re.compile(r'[\s,]+')
 
 
+class _Prefix(NamedTuple):
+    """Where a line's `type(scope)!` would be, whether or not the line has one.
+
+    Found by scanning rather than by a regex, so that it runs in one pass on any
+    text a pull request's author can write.
+
+    Attributes:
+        kind: What comes before the first parenthesis, `!`, colon or whitespace.
+        scope: The parenthesized text right after the type, or None.
+        end: Where the type, the scope and a `!` after them end.
+    """
+
+    kind: str
+    scope: str | None
+    end: int
+
+
+def _prefix(text: str) -> _Prefix:
+    """Return where the line's `type(scope)!` would be."""
+    end = next(
+        (i for i, char in enumerate(text) if char in '(!:' or char.isspace()),
+        len(text),
+    )
+    kind, scope = text[:end], None
+    if text.startswith('(', end) and (close := text.find(')', end)) != -1:
+        scope, end = text[end : close + 1], close + 1
+    if text.startswith('!', end):
+        end += 1
+    return _Prefix(kind, scope, end)
+
+
 class _Line(NamedTuple):
     """A subject line, split into the parts the rules read.
 
@@ -138,9 +164,9 @@ class _Line(NamedTuple):
 
 def _split(text: str, *, max_length: int | None, allow_squash_suffix: bool) -> _Line:
     """Split a subject line into the parts the rules read."""
-    prefix = cast('re.Match[str]', _PREFIX.match(text))
-    rest = text[prefix.end() :]
-    description = rest[2:] if prefix['type'] and rest.startswith(': ') else text
+    prefix = _prefix(text)
+    rest = text[prefix.end :]
+    description = rest[2:] if prefix.kind and rest.startswith(': ') else text
     first_word = _TICKET_KEY.sub('', description, count=1).partition(' ')[0]
     measured = _SQUASH_SUFFIX.sub('', text, count=1) if allow_squash_suffix else text
     return _Line(text, description, first_word, len(measured), max_length)
@@ -150,9 +176,8 @@ def _form_problem(line: _Line) -> str | None:
     """Say which part of the line breaks the Conventional Commit form, if one does."""
     if _CONVENTIONAL.match(line.text):
         return None
-    parts = cast('re.Match[str]', _PREFIX.match(line.text))
-    kind, scope = parts['type'], parts['scope']
-    head, rest = line.text[: parts.end()], line.text[parts.end() :]
+    kind, scope, end = _prefix(line.text)
+    head, rest = line.text[:end], line.text[end:]
     if kind not in CONVENTIONAL_TYPES:
         if kind.lower() in CONVENTIONAL_TYPES:
             problem = f"the type '{kind}' must be lowercase"
