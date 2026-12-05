@@ -6,11 +6,11 @@
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=plastic)](CONTRIBUTING.md)
 [![License](https://img.shields.io/github/license/michen00/pr-checks?style=plastic)](LICENSE)
 
-Two GitHub Actions that check a pull request's title and description while the pull request is open. The check action fails a title that breaks the rules for a commit subject, and a description that still holds what its template left behind. The comment action posts what the check found as one comment on the pull request.
+Two GitHub Actions that check a pull request's title and description while the pull request is open. The check action fails a title that breaks the rules for a commit subject, and reports text that a description's template left behind. The comment action posts what the check found as one comment on the pull request.
 
 ## What it does
 
-On each push to a pull request, and each edit to its title or description, the check action:
+Each time it runs on a pull request, the check action:
 
 - checks the **title** for [Conventional Commit](https://www.conventionalcommits.org/) form, at most 50 characters, no final period and a lowercase first word, and warns on a first word that may not be imperative;
 - checks the **description** for an unfilled `<placeholder>`, a TBD or TODO, a section your template requires that the author left out, and a code block that names no language;
@@ -80,13 +80,13 @@ the check fails, and the comment reads:
 
 ## Why
 
-**The title becomes history.** A squash merge lands a pull request on `main` as one commit, and GitHub takes that commit's subject from the pull request's title: always for a pull request with more than one commit, and for one with a single commit too when the repository's squash setting says so. Once merged, the subject cannot change without rewriting `main`. A title such as `Fixed the uploader.` reads well in the list of open pull requests and breaks three rules for a subject: it has no type, it opens on a capital, and it ends with a period. A reviewer reads a title for what the change does, not for its length or the mood of its first verb.
+**The title becomes history.** A squash merge lands a pull request on `main` as one commit, and GitHub fills in that commit's subject from the pull request's title: always for a pull request with more than one commit, and for one with a single commit too when the repository's squash setting says so. Once merged, the subject cannot change without rewriting `main`. A title such as `Fixed the uploader.` reads well in the list of open pull requests, yet it fails three title rules: it has no type, it opens on a capital, and it ends with a period. Its first word also draws the `imperative` warning. A reviewer reads a title for what the change does, not for its length or the mood of its first verb.
 
 **A template invites leftovers.** A pull request template asks for the same sections every time. An author in a hurry, or a coding agent filling the template in, can leave `<describe the change>` in place, write TBD under Testing, or delete a section the template asks for. A reviewer can miss each of these; the check reports each one.
 
 **A finding has to reach the author.** An annotation appears on the Checks tab, which an author may not open. The comment puts the findings in the pull request's conversation, where the author already reads.
 
-**A comment needs a write token, and a pull request must not get one.** A fork's pull request runs with a read-only token, so the check cannot comment on it. The usual way around that, `pull_request_target`, gives a write token to a run that the pull request starts, and GitHub blocks it by default in public repositories from 2026-12-02 unless an Actions policy allows it ([GitHub changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)). Here the check uploads its findings as an artifact, and the comment runs in a workflow of its own on `workflow_run`, which GitHub takes from your default branch. The job that holds the write token runs only code you merged, and reads the findings as text.
+**A comment needs a write token, and a pull request must not get one.** A fork's pull request runs with a read-only token, so the check cannot comment on it. The usual way around that, `pull_request_target`, gives a write token to a run that the pull request starts, and GitHub blocks it by default in public repositories from 2026-12-02 unless an Actions policy allows it ([GitHub changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)). Here the check uploads its findings as an artifact, and the comment runs in a workflow of its own on `workflow_run`, which GitHub takes from your default branch. The job that holds the write token runs only your default branch's workflow file and the action commit you pinned, and reads the findings as text.
 
 ## Quickstart
 
@@ -158,7 +158,7 @@ Replace `<commit SHA> # vX.Y.Z` in both files with a release from [Releases](htt
 gh api repos/michen00/pr-checks/commits/vX.Y.Z --jq .sha
 ```
 
-Both actions come from the same commit. Dependabot's `github-actions` ecosystem moves a pinned commit and its version comment together. Every `vX.Y.Z` tag is signed, and a ruleset keeps it from moving once published; [RELEASING.md](RELEASING.md#verifying-a-release) shows how to verify one. Where your Actions policy allows tags, `michen00/pr-checks@v0` follows each 0.y.z release of the check action; pin the comment action by commit even then, because it writes.
+Both actions come from the same commit. Dependabot's `github-actions` ecosystem moves a pinned commit and its version comment together. Every `vX.Y.Z` tag is signed, and a ruleset keeps it from moving once published; [RELEASING.md](RELEASING.md#verifying-a-release) shows how to verify one. Where your Actions policy allows tags, `michen00/pr-checks@v0` follows each 0.y.z release; pin the comment action by commit even then, because it writes.
 
 ### Why each setting is there
 
@@ -179,7 +179,7 @@ Each goes under `with:` on the check action, except the last.
 | Allow longer titles | `max-length: 72`, or `max-length: off` |
 | Check only the title, or only the description | `check-body: 'false'`, or `check-title: 'false'` |
 | Check Dependabot's and other bots' pull requests too | `skip-bot-authors: 'false'` |
-| Warn on a plan identifier such as `Phase 2` or `S3` in the title | `warn-plan-ids: 'true'` |
+| Warn on a plan identifier such as `Phase 2` or `S3` in the title | `warn-plan-ids: 'true'`; it also matches names such as Amazon S3 |
 | Leave the coding-agent prompt out of the comment | `handoff: 'false'`, on the comment action |
 
 ## What it checks
@@ -231,11 +231,11 @@ The description is what follows a `word(scope):` prefix, or the whole title when
 
 ## Compared with action-semantic-pull-request
 
-[amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) is a widely used title check. Verified on 2026-12-04 against its v6.1.4 README and `action.yml`; later versions may differ.
+[amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) also checks a pull request's title. Verified on 2026-12-04 against its v6.1.4 README and `action.yml`; later versions may differ.
 
 | | pr-checks | action-semantic-pull-request |
 | --- | --- | --- |
-| Title form | Conventional Commit, with a fixed list of 11 types | Conventional Commit, with your own types and scopes, a required or disallowed scope, and a `[WIP]` prefix |
+| Title form | Conventional Commit, with the fixed list of types in [Title rules](#title-rules) | Conventional Commit, with your own types and scopes, a required or disallowed scope, and a `[WIP]` prefix |
 | Other title rules | At most `max-length` characters, no final period, a lowercase first word, and a warning on a word that may not be imperative; each can be skipped by name | A regular expression over the subject (`subjectPattern`) |
 | Description | Required sections, leftover placeholders, TBD and TODO, markdownlint directives, and code blocks with no language | Not checked |
 | Reporting | Annotations, and one comment from a `workflow_run` workflow, which reaches forks without `pull_request_target` | A failed check; its README posts the error with a separate comment action under `pull_request_target` |
@@ -245,9 +245,9 @@ When your titles use types or scopes of your own, action-semantic-pull-request c
 
 ## How it runs
 
-The check action checks out nothing. It sets up uv with `astral-sh/setup-uv`, which also puts uv on the job's `PATH` for later steps, installs the dependencies its `uv.lock` pins, checking each hash, and runs the checks on the runner's own `python3`, which must be 3.12 or later; CI runs it on `ubuntu-24.04` and `ubuntu-latest`. It uploads the findings as an artifact kept for one day.
+The check action checks out nothing. It sets up uv with `astral-sh/setup-uv`, which also puts uv on the job's `PATH` for later steps, installs the dependencies its `uv.lock` pins, checking each hash, and runs the checks on the runner's own `python3`, which must be 3.12 or later; [`pr-checks.yml`](.github/workflows/pr-checks.yml) lists the runners CI tests it on. Unless `upload-findings` is `false`, it uploads the findings as an artifact kept for one day.
 
-The comment action downloads that artifact from the run that finished, asks the API for the open pull request whose head is that run's commit, and creates, edits or deletes one comment: the one a bot wrote that starts with `marker`. It escapes HTML and Markdown link syntax in each finding, so the comment links nothing and mentions no one. A comment longer than GitHub allows, 65,536 characters, is cut, with a note that the job log and the artifact hold every finding.
+The comment action downloads that artifact from the run that finished, asks the API for the open pull request whose head is that run's commit, and creates, edits or deletes one comment: the one a bot wrote that starts with `marker`. It escapes HTML and Markdown syntax in each finding and breaks each `@` mention and `#` reference, so a finding adds no HTML or Markdown link and notifies no one. A comment longer than GitHub allows, 65,536 characters, is cut, with a note that the job log and the artifact hold every finding.
 
 [SECURITY.md](SECURITY.md) says what each action reads and writes, the properties every workflow here must keep, and how to report a vulnerability.
 
