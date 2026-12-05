@@ -5,6 +5,7 @@ Usage:
     PR_TITLE="fix: guard empty body" python -m pr_checks.title
     python -m pr_checks.title --max-length 72 "fix: guard empty body"
     python -m pr_checks.title --max-length off --warn-plan-ids "fix: guard empty body"
+    python -m pr_checks.title --skip-rules conventional,lowercase "Guard the empty body"
 """
 
 from __future__ import annotations
@@ -14,7 +15,14 @@ __all__ = ('main',)
 import argparse
 import os
 
-from .subject import SUBJECT_MAX_DEFAULT, check_subject, max_length_argument
+from .subject import (
+    SUBJECT_MAX_DEFAULT,
+    Rule,
+    check_subject,
+    max_length_argument,
+    rules_argument,
+    unchecked_note,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -36,6 +44,15 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     parser.add_argument(
+        '--skip-rules',
+        type=rules_argument,
+        default=frozenset(),
+        help=(
+            'rules not to run, separated by spaces or commas, from '
+            f'{", ".join(Rule)} (default: none)'
+        ),
+    )
+    parser.add_argument(
         '--warn-plan-ids',
         action='store_true',
         help='warn on a plan identifier such as Phase 2 or S3',
@@ -48,10 +65,10 @@ def main(argv: list[str] | None = None) -> int:
         args.title,
         label='title',
         max_length=args.max_length,
+        skip=args.skip_rules,
         warn_plan_ids=args.warn_plan_ids,
     )
-    unchecked = args.max_length is None
-    return found.emit('title OK, length not checked' if unchecked else 'title OK')
+    return found.emit('title OK' + unchecked_note(args.skip_rules, args.max_length))
 
 
 if __name__ == '__main__':
