@@ -42,6 +42,27 @@ def _steps(workflow: dict[Any, Any], job: str) -> dict[str, dict[str, Any]]:
     return {step.get('name', ''): step for step in workflow['jobs'][job]['steps']}
 
 
+def _names(setting: str) -> set[str]:
+    """Return the names in a comma- or newline-separated list, in lowercase."""
+    return {
+        name.strip().lower()
+        for line in setting.splitlines()
+        for name in line.split(',')
+        if name.strip()
+    }
+
+
+def test_the_catch_up_leaves_the_release_pr_alone() -> None:
+    """The release PR carries a label the catch-up excludes.
+
+    Release PR rebuilds its branch on the same push to main that starts a catch-up,
+    so a catch-up merge there would race it.
+    """
+    labels = _steps(_workflow('release-pr.yml'), 'release-pr')['Create release PR']
+    catch_up = _steps(_workflow('pr-catchup.yml'), 'catch-up')['Catch up pull requests']
+    assert _names(labels['with']['labels']) & _names(catch_up['with']['exclude-labels'])
+
+
 def test_release_tag_runs_only_for_a_release_commit_pushed_to_main() -> None:
     """Release Tag runs on a push to main whose head commit is a release PR's.
 
