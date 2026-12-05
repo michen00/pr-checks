@@ -1,0 +1,50 @@
+---
+name: Codecov
+
+# Uploads main's coverage for the README badge. A workflow of its own, not a CI
+# job, because CI runs on pull requests and `id-token: write` must not reach a
+# job that runs pull request code. The upload authenticates with OIDC, so the
+# repository stores no Codecov token.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Kept in step with .python-version.
+  PYTHON_VERSION: '3.13'
+
+jobs:
+  upload:
+    name: Upload coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up uv
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+        with:
+          enable-cache: false
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Run tests
+        run: uv run --locked --only-group ci nox -s test -- --cov-report=xml:coverage.xml
+      # `fail_ci_if_error`, so that a refused upload fails this run rather than
+      # showing only as a badge that reads "unknown".
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: coverage.xml
+          fail_ci_if_error: true
+          use_oidc: true
