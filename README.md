@@ -88,20 +88,6 @@ the check fails, and the comment reads:
 
 **A comment needs a write token, and a pull request must not get one.** A fork's pull request runs with a read-only token, so the check cannot comment on it. The usual way around that, `pull_request_target`, gives a write token to a run that the pull request starts, and GitHub blocks it by default in public repositories from 2026-12-02 unless an Actions policy allows it ([GitHub changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)). Here the check uploads its findings as an artifact, and the comment runs in a workflow of its own on `workflow_run`, which GitHub takes from your default branch. The job that holds the write token runs only code you merged, and reads the findings as text.
 
-### Compared with action-semantic-pull-request
-
-[amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) is a widely used title check. Verified on 2026-12-04 against its v6.1.4 README and `action.yml`; later versions may differ.
-
-| | pr-checks | action-semantic-pull-request |
-| --- | --- | --- |
-| Title form | Conventional Commit, with a fixed list of 11 types | Conventional Commit, with your own types and scopes, a required or disallowed scope, and a `[WIP]` prefix |
-| Other title rules | At most `max-length` characters, no final period, a lowercase first word, and a warning on a word that may not be imperative; each can be skipped by name | A regular expression over the subject (`subjectPattern`) |
-| Description | Required sections, leftover placeholders, TBD and TODO, markdownlint directives, and code blocks with no language | Not checked |
-| Reporting | Annotations, and one comment from a `workflow_run` workflow, which reaches forks without `pull_request_target` | A failed check; its README posts the error with a separate comment action under `pull_request_target` |
-| Runtime | A composite action that runs Python 3.12 or later from the runner, through uv | A Node 24 action |
-
-When your titles use types or scopes of your own, action-semantic-pull-request checks them and pr-checks cannot: its list of types is fixed, and skipping `conventional` drops the type check entirely. The two can run side by side, with `check-title: 'false'` here.
-
 ## Quickstart
 
 Two workflow files: the first checks each pull request, and the second posts the findings as a comment. The first works on its own.
@@ -242,6 +228,20 @@ The description is what follows a `word(scope):` prefix, or the whole title when
 | `artifact-name` | `pr-check-findings` | The check action's artifact |
 | `marker` | `<!-- pr-checks:findings -->` | Hidden text that marks the action's own comment |
 | `handoff` | `true` | Whether to end the comment with a prompt to hand to a coding agent |
+
+## Compared with action-semantic-pull-request
+
+[amannn/action-semantic-pull-request](https://github.com/amannn/action-semantic-pull-request) is a widely used title check. Verified on 2026-12-04 against its v6.1.4 README and `action.yml`; later versions may differ.
+
+| | pr-checks | action-semantic-pull-request |
+| --- | --- | --- |
+| Title form | Conventional Commit, with a fixed list of 11 types | Conventional Commit, with your own types and scopes, a required or disallowed scope, and a `[WIP]` prefix |
+| Other title rules | At most `max-length` characters, no final period, a lowercase first word, and a warning on a word that may not be imperative; each can be skipped by name | A regular expression over the subject (`subjectPattern`) |
+| Description | Required sections, leftover placeholders, TBD and TODO, markdownlint directives, and code blocks with no language | Not checked |
+| Reporting | Annotations, and one comment from a `workflow_run` workflow, which reaches forks without `pull_request_target` | A failed check; its README posts the error with a separate comment action under `pull_request_target` |
+| Runtime | A composite action that runs Python 3.12 or later from the runner, through uv | A Node 24 action |
+
+When your titles use types or scopes of your own, action-semantic-pull-request checks them and pr-checks cannot: its list of types is fixed, and skipping `conventional` drops the type check entirely. The two can run side by side, with `check-title: 'false'` here.
 
 ## How it runs
 
