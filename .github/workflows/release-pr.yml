@@ -183,11 +183,6 @@ jobs:
       - name: Run tests
         run: uv run --locked --only-group ci nox -s test
 
-      # The write job runs no script of this repository, so the body is rendered
-      # here, from the stamped CHANGELOG.md, and reaches that job as an artifact.
-      # A file rather than an inline block, so the template is linted as Markdown
-      # and is not hard-wrapped at yamllint's column limit. The script fails when
-      # the changelog has no section for the release.
       - name: Render the release PR body
         env:
           RELEASE_TAG: ${{ needs.resolve.outputs.tag }}
