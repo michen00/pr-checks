@@ -67,9 +67,12 @@ gh api -X POST repos/michen00/pr-checks/environments/release/deployment-branch-p
   -f name=main -f type=branch
 
 # 2. Generate a dedicated release key (not your personal key), with a passphrase.
+#    Its email becomes every tag's tagger email, so use your GitHub noreply
+#    address, which this computes and which is a verified address on your account.
 PASSPHRASE='<choose-a-strong-passphrase>'
+EMAIL="$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
 gpg --batch --passphrase "$PASSPHRASE" \
-  --quick-generate-key 'pr-checks release <you@example.com>' rsa4096 sign 2y
+  --quick-generate-key "pr-checks release <$EMAIL>" rsa4096 sign 2y
 
 # 3. Note its fingerprint.
 gpg --list-secret-keys --keyid-format=long
@@ -87,6 +90,15 @@ gpg --armor --export <FINGERPRINT>
 ```
 
 Piping the export into `gh secret set` leaves no key file on disk. Confirm the secrets landed with `gh secret list --env release --repo michen00/pr-checks`. Without the private key, Release Tag fails at the import step and creates no tag; a GitHub App token cannot stand in for it, because GitHub signs commits it creates through the API but never an annotated tag. The key expires in two years; rotate it by repeating steps 2 to 5.
+
+Release Tag's import step sets git's name and email from the key's primary user ID, so the key's email is the tagger email of every tag it signs. GitHub marks a signed tag Verified only when that email is a verified address on the account that holds the public key and is one of the key's user IDs. A `vX.Y.Z` tag whose tagger email fails that test stays Unverified, because `version-tags-immutable` keeps it from being replaced; the major tag is replaced at the next release. Check a new tag with:
+
+```bash
+sha="$(gh api repos/michen00/pr-checks/git/refs/tags/vX.Y.Z --jq .object.sha)"
+gh api "repos/michen00/pr-checks/git/tags/$sha" --jq '{tagger: .tagger.email, verified: .verification.verified}'
+```
+
+To change the email of an existing key, add the new user ID and revoke the old one with `gpg --quick-add-uid <FINGERPRINT> 'pr-checks release <EMAIL>'` and `gpg --quick-revoke-uid <FINGERPRINT> 'pr-checks release <OLD-EMAIL>'`, then repeat steps 4 and 5, deleting the old public key at <https://github.com/settings/keys> first.
 
 ## Verifying a release
 
