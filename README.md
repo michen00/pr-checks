@@ -1,13 +1,22 @@
 # pr-checks
 
 [![Build Status](https://img.shields.io/github/actions/workflow/status/michen00/pr-checks/CI.yml?branch=main&style=plastic)](https://github.com/michen00/pr-checks/actions/workflows/CI.yml)
+[![Coverage](https://img.shields.io/codecov/c/github/michen00/pr-checks?style=plastic)](https://codecov.io/gh/michen00/pr-checks)
+[![Release](https://img.shields.io/github/v/release/michen00/pr-checks?style=plastic)](https://github.com/michen00/pr-checks/releases)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=plastic)](CONTRIBUTING.md)
 [![License](https://img.shields.io/github/license/michen00/pr-checks?style=plastic)](LICENSE)
 
-GitHub Actions that check a pull request's title and description before it merges.
+A GitHub Action that checks a pull request's title and description before the pull request merges.
 
-## Status
+A squash merge makes the title the subject of the commit on `main`, so the action holds the title to the rules for a commit subject: [Conventional Commit](https://www.conventionalcommits.org/) form, at most 50 characters, no trailing period and a lowercase first word. It checks the description for what a template leaves behind: an unfilled `<placeholder>`, a TBD, a section the repository asks for and the author left out. A second action posts the findings on the pull request as one comment, edits that comment as the findings change, and deletes it once there are none.
 
-0.x: the inputs and the findings format may change in a minor release. [Releases](https://github.com/michen00/pr-checks/releases) lists each version and what changed.
+Given the title `feat(upload): Added retries to the uploader.`, the step fails with:
+
+```text
+warning: title: subject may not be imperative ('Added')
+error: title: must not end with a period
+error: title: subject must start lowercase ('Added'); if that word is a name or an acronym, open on another word
+```
 
 ## What it checks
 
@@ -91,8 +100,11 @@ make test      # run the tests with coverage
 make help      # list every target
 ```
 
-[CONTRIBUTING.md](CONTRIBUTING.md) covers branches, commits and pull requests, [RELEASING.md](RELEASING.md) covers making a release, and [SECURITY.md](SECURITY.md) covers reporting a vulnerability.
+## Documentation [![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/michen00/pr-checks)
 
-## License
-
-[MIT](LICENSE)
+- [Releases](https://github.com/michen00/pr-checks/releases): each version's notes
+- [CHANGELOG.md](CHANGELOG.md): every release's changes, grouped by Conventional Commit type
+- [SECURITY.md](SECURITY.md): supported versions, reporting a vulnerability privately, and what the actions read and write
+- [CONTRIBUTING.md](CONTRIBUTING.md): setup, branches and commits, and what to run before opening a pull request
+- [RELEASING.md](RELEASING.md): how a release is tagged, signed and published, and how to verify a tag
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md): the Contributor Covenant 3.0
