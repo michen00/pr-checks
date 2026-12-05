@@ -22,10 +22,29 @@ error: title: subject must start lowercase ('Added'); if that word is a name or 
 
 An error fails the step; a warning is an annotation and does not.
 
-- **The title** must be a Conventional Commit subject, because a squash merge makes it the commit's subject. A malformed type or scope, a title over the maximum length, a trailing period, or a capital first letter is an error. A first word that may not be imperative, such as `added`, is a warning.
+- **The title** answers to the title rules below, because a squash merge makes it the commit's subject.
 - **The body** may not hold a fenced code block without a language tag, which is an error. A missing section the caller asked for, an unfilled `<placeholder>`, a TBD or TODO marker, or a markdownlint directive comment is a warning. Code blocks and code spans are not searched for leftovers.
 
 A pull request whose author's login ends in `[bot]`, such as Dependabot's, is not checked.
+
+### Title rules
+
+| Rule | Finding | What breaks it |
+| --- | --- | --- |
+| `conventional` | error | A title not in the form `type(scope): description`, where the type is one of `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `build`, `ci`, `chore` and `revert`, and the scope and a `!` before the colon are optional |
+| `length` | error | More characters than `max-length` allows |
+| `period` | error | A period at the end |
+| `lowercase` | error | A capital letter at the start of the description's first word |
+| `imperative` | warning | A first word that may not be imperative, such as `added` or `adding` |
+
+The description is what follows a `word(scope):` prefix, or the whole title when there is none, and its first word is read past a leading ticket key such as `[PLT-12]`. Each rule runs whatever the others find, so a title with no prefix is still checked for its length and its final period.
+
+`skip-title-rules` turns rules off by name. A repository whose titles are not Conventional Commits skips `conventional`, and also `lowercase` when its titles open on a capital, as `Add retries to the uploader` does:
+
+```yaml
+with:
+  skip-title-rules: conventional lowercase
+```
 
 ## Usage
 
@@ -54,6 +73,7 @@ The action checks out nothing. It sets up uv with `astral-sh/setup-uv`, which pu
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `max-length` | `50` | The most characters the title may have, or `off` |
+| `skip-title-rules` | none | [Title rules](#title-rules) not to run, separated by spaces, commas or newlines |
 | `required-sections` | none | Level-two headings the body should have, one per line |
 | `check-title`, `check-body` | `true` | Whether to run each check |
 | `skip-bot-authors` | `true` | Whether to check nothing when the author's login ends in `[bot]` |

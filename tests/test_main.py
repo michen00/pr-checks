@@ -89,6 +89,26 @@ def test_an_unchecked_length_is_said(capsys: pytest.CaptureFixture[str]) -> None
     assert capsys.readouterr().out == 'title OK, length not checked\nbody OK\n'
 
 
+def test_skipped_title_rules_are_said(
+    pull_request: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A title outside Conventional Commits passes once that rule is skipped.
+
+    The title's line names every rule that did not run, the length included when
+    `--max-length=off` leaves it unchecked.
+    """
+    pull_request.setenv('PR_TITLE', 'Add a rule')
+    assert main(['--skip-title-rules=conventional,lowercase']) == 0
+    assert capsys.readouterr().out == (
+        'title OK, conventional and lowercase not checked\nbody OK\n'
+    )
+
+    assert main(['--skip-title-rules=conventional lowercase', '--max-length=off']) == 0
+    assert capsys.readouterr().out == (
+        'title OK, conventional, length and lowercase not checked\nbody OK\n'
+    )
+
+
 def test_a_body_error_fails_the_run(pull_request: pytest.MonkeyPatch) -> None:
     """An untagged fence in the body is an error."""
     pull_request.setenv('PR_BODY', '```\nx\n```\n')
@@ -183,6 +203,10 @@ def test_an_empty_title_is_a_usage_error(
             "argument --check-body: expected true or false, not 'yes'",
         ),
         ('--max-length=0', 'argument --max-length: expected a positive whole number'),
+        (
+            '--skip-title-rules=conventional,case',
+            "argument --skip-title-rules: unknown rule 'case'; the rules are",
+        ),
     ],
 )
 def test_an_unusable_option_is_a_usage_error(

@@ -11,6 +11,13 @@ inputs:
     description: The most characters the title may have, or `off` to leave it unchecked.
     required: false
     default: '50'
+  skip-title-rules:
+    description: >-
+      Title rules not to run, separated by spaces, commas or newlines, from
+      `conventional`, `length`, `period`, `lowercase` and `imperative`. The other rules
+      run whether or not the title is a Conventional Commit.
+    required: false
+    default: ''
   required-sections:
     description: >-
       Level-two headings the body should have, one per line. A missing one is a warning.
@@ -94,6 +101,7 @@ runs:
         PR_BODY: ${{ inputs.body }}
         PR_AUTHOR: ${{ inputs.author }}
         MAX_LENGTH: ${{ inputs.max-length }}
+        SKIP_TITLE_RULES: ${{ inputs.skip-title-rules }}
         REQUIRED_SECTIONS: ${{ inputs.required-sections }}
         CHECK_TITLE: ${{ inputs.check-title }}
         CHECK_BODY: ${{ inputs.check-body }}
@@ -103,6 +111,7 @@ runs:
         "$VENV/bin/python" -P -m pr_checks \
           --findings-dir="$FINDINGS_DIR" \
           --max-length="$MAX_LENGTH" \
+          --skip-title-rules="$SKIP_TITLE_RULES" \
           --required-sections="$REQUIRED_SECTIONS" \
           --check-title="$CHECK_TITLE" \
           --check-body="$CHECK_BODY" \

@@ -113,8 +113,14 @@ def test_the_defaults_check_the_title_and_body(tmp_path: Path) -> None:
                 'skip_bot_authors': 'false',
             },
             1,
-            'title: 1 error(s)\nbody OK\n',
+            'title: 2 error(s)\nbody OK\n',
             id='skip-bot-authors off',
+        ),
+        pytest.param(
+            {'title': 'Update lib', 'skip_title_rules': 'conventional lowercase'},
+            0,
+            'title OK, conventional and lowercase not checked\nbody OK\n',
+            id='skip-title-rules',
         ),
         pytest.param(
             {'title': 'fix: retry S3 uploads', 'warn_plan_ids': 'true'},
