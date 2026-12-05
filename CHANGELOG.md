@@ -4,6 +4,20 @@ All notable changes will be documented in this file. See [conventional commits](
 
 The format is based on [Keep a Changelog](https://keepachangelog.com) and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [0.2.0](https://github.com/michen00/pr-checks/compare/v0.1.0..v0.2.0) - 2026-12-05
+
+### ✨ Features
+
+- **(title)** skip any title rule by name ([#48](https://github.com/michen00/pr-checks/issues/48)) - ([5c9e065](https://github.com/michen00/pr-checks/commit/5c9e065e79544e95dc5de1202601f0e2b8301b5c)) - [@michen00](https://github.com/michen00)
+
+### 🐛 Fixes
+
+- **(comment)** keep bare web addresses unlinked ([#56](https://github.com/michen00/pr-checks/issues/56)) - ([614d2ae](https://github.com/michen00/pr-checks/commit/614d2aefe520485b40f2d2e3becb5a90cb163223)) - [@michen00](https://github.com/michen00)
+
+### 👥 Contributors
+
+- [@michen00](https://github.com/michen00) | [Michael I Chen](mailto:michen00.github@gmail.com)
+
 ## [0.1.0] - 2026-11-14
 
 ### ✨ Features
