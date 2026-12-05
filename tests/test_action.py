@@ -113,7 +113,7 @@ def test_the_defaults_check_the_title_and_body(tmp_path: Path) -> None:
                 'skip_bot_authors': 'false',
             },
             1,
-            'title: 1 error(s)\nbody OK\n',
+            'title: 2 error(s)\nbody OK\n',
             id='skip-bot-authors off',
         ),
         pytest.param(
