@@ -71,7 +71,7 @@ runs:
     # The working directory is the action's own, so setup-uv reads no file of the
     # caller's.
     - name: Set up uv
-      uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
+      uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       with:
         version: 0.13.7
         working-directory: ${{ github.action_path }}
