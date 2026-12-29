@@ -4,6 +4,16 @@ All notable changes will be documented in this file. See [conventional commits](
 
 The format is based on [Keep a Changelog](https://keepachangelog.com) and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [0.5.5](https://github.com/michen00/pr-checks/compare/v0.5.4..v0.5.5) - 2026-12-29
+
+### 🐛 Fixes
+
+- **(scripts)** resolve new shellcheck warnings ([#72](https://github.com/michen00/pr-checks/issues/72)) - ([27f4e94](https://github.com/michen00/pr-checks/commit/27f4e94b235fcaa72e71bc85413687dbddada826)) - [@michen00](https://github.com/michen00)
+
+### 👥 Contributors
+
+- [@michen00](https://github.com/michen00) | [Michael I Chen](mailto:michen00.github@gmail.com)
+
 ## [0.2.0](https://github.com/michen00/pr-checks/compare/v0.1.0..v0.2.0) - 2026-12-05
 
 ### ✨ Features

@@ -427,7 +427,7 @@ wheels = [
 
 [[package]]
 name = "pr-checks"
-version = "0.2.0"
+version = "0.5.5"
 source = { editable = "." }
 default-groups = []
 dependencies = [
