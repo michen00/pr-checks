@@ -26,7 +26,9 @@ body = """
 {%- endmacro -%}
 {% macro author_link(commit) -%}
     {% set github_username = self::get_github_username(commit=commit) %}\
-    {% if github_username != '' %}\
+    {% if github_username is ending_with('[bot]') %}\
+        @{{ github_username }}\
+    {% elif github_username != '' %}\
         [@{{ github_username }}](https://github.com/{{ github_username }})\
     {% elif commit.author.name and commit.author.name != '' %}\
         {% if commit.author.email and commit.author.email != '' %}\
@@ -67,7 +69,13 @@ body = """
     {% endfor -%}
 {% endfor %}
 {% set unique_authors = commits | map(attribute='author.name') | unique %}\
-{% if unique_authors | length > 0 %}\
+{% set_global has_people = false %}\
+{% for author_name in unique_authors %}\
+    {% if not author_name is containing('[bot]') %}\
+        {% set_global has_people = true %}\
+    {% endif %}\
+{% endfor %}\
+{% if has_people %}\
     ### 👥 Contributors\
     {% raw %}\n{% endraw %}
     {% for author_name in unique_authors %}\
@@ -110,6 +118,8 @@ trim = true
 postprocessors = [
   { pattern = '<REPO>', replace = 'https://github.com/michen00/pr-checks' },
   { pattern = '\$REPO', replace = 'https://github.com/michen00/pr-checks' },
+  # Without this, the jump from 0.2.0 looks like lost history.
+  { pattern = '(?m)^## \[0\.5\.5\].*$', replace = "${0}\n\nThis release follows 0.2.0. The only tag in between, `v0.5.4`, was never released. See [everything since 0.2.0](https://github.com/michen00/pr-checks/compare/v0.2.0..v0.5.5)." },
   # Link **(hash)** scopes to their commits.
   { pattern = '\*\*\(([a-f0-9]{7,})\)\*\*', replace = '**([`${1}`](https://github.com/michen00/pr-checks/commit/${1}))**' },
 ]
@@ -121,11 +131,16 @@ require_conventional = false
 split_commits = false
 
 commit_preprocessors = [
+  # Names the one update in #66 that reaches callers.
+  { pattern = '^chore\(deps\): bump the actions group .+ \(#66\)', replace = 'build(deps): update setup-uv to 10.4.2 in the check action (#66)' },
   # /issues/N also resolves pull requests.
   { pattern = '#([0-9]+)', replace = '[#${1}](<REPO>/issues/${1})' },
 ]
 
 commit_parsers = [
+  # #66 changes the check action, and #72 only a developer script.
+  { message = '^build\(deps\): update setup-uv to 10\.4\.2 ', group = '<!-- 05 -->👷 Build' },
+  { sha = '27f4e94b235fcaa72e71bc85413687dbddada826', skip = true },
   { message = '^\d+\.\d+\.\d+$', skip = true },
   { message = '^chore\(release\): prepare', skip = true },
   { message = '^chore\(deps.*\)', skip = true },

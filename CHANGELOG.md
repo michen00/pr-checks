@@ -6,13 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com) and this p
 
 ## [0.5.5](https://github.com/michen00/pr-checks/compare/v0.5.4..v0.5.5) - 2026-12-29
 
-### 🐛 Fixes
+This release follows 0.2.0. The only tag in between, `v0.5.4`, was never released. See [everything since 0.2.0](https://github.com/michen00/pr-checks/compare/v0.2.0..v0.5.5).
 
-- **(scripts)** resolve new shellcheck warnings ([#72](https://github.com/michen00/pr-checks/issues/72)) - ([27f4e94](https://github.com/michen00/pr-checks/commit/27f4e94b235fcaa72e71bc85413687dbddada826)) - [@michen00](https://github.com/michen00)
+### 👷 Build
 
-### 👥 Contributors
-
-- [@michen00](https://github.com/michen00) | [Michael I Chen](mailto:michen00.github@gmail.com)
+- **(deps)** update setup-uv to 10.4.2 in the check action ([#66](https://github.com/michen00/pr-checks/issues/66)) - ([8bdb4a1](https://github.com/michen00/pr-checks/commit/8bdb4a1770be56fabd51bf98d29a76f622c9fd8c)) - @dependabot[bot]
 
 ## [0.2.0](https://github.com/michen00/pr-checks/compare/v0.1.0..v0.2.0) - 2026-12-05
 
