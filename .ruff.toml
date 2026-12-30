@@ -44,7 +44,21 @@ ignore = [
 ]
 
 # The google convention turns D401 (imperative mood) off; the constitution wants it.
-extend-select = ['D401']
+# The rest are preview rules, and explicit-preview-rules keeps ALL from adding others.
+preview = true
+explicit-preview-rules = true
+extend-select = [
+  'D401',
+  'D420',  # incorrect-docstring-section-order
+  'D421',  # property-docstring-starts-with-verb
+  'DOC102',  # extraneous-docstring-parameter
+  'DOC201',  # missing-docstring-returns-section
+  'DOC202',  # extraneous-docstring-returns-section
+  'DOC402',  # missing-docstring-yields-section
+  'DOC403',  # extraneous-docstring-yields-section
+  'DOC501',  # undocumented-raised-exception
+  'DOC502',  # extraneous-docstring-exception
+]
 fixable = ['ALL']
 # Report a print rather than delete it.
 unfixable = ['T201']
@@ -89,6 +103,9 @@ max-complexity = 15
   'INP001',  # implicit-namespace-package
   'T201',  # Use of print
 ]
+
+[lint.pydoclint]
+ignore-one-line-docstrings = true
 
 [lint.pydocstyle]
 convention = 'google'

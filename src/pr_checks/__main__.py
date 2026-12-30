@@ -60,6 +60,12 @@ def _findings_dir(text: str) -> Path:
     """Resolve the findings directory, which must be under the checkout or a temp dir.
 
     The path is input, and CodeQL's py/path-injection query treats it as such.
+
+    Returns:
+        The directory's path, with symbolic links resolved.
+
+    Raises:
+        argparse.ArgumentTypeError: The path is outside those directories.
     """
     roots = tuple(
         os.path.realpath(root).rstrip(os.sep) + os.sep

@@ -60,6 +60,9 @@ def _run(  # noqa: PLR0913
     """Run the script on a findings directory, against the stub `gh`.
 
     `comments` lists the pull request's comments as (id, user type, body).
+
+    Returns:
+        The finished script, with its output as text.
     """
     findings = tmp_path / 'findings'
     findings.mkdir()
