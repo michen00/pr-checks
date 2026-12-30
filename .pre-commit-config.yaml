@@ -76,10 +76,10 @@ repos:
         args: [--fix, --show-fixes]
       - id: ruff-format
         types_or: [pyi, python, toml]
-  # Ruff does not report a missing docstring on a private function or class.
   - repo: https://github.com/econchick/interrogate
     rev: 1.7.0
     hooks:
+      # Ruff does not report a missing docstring on a private function or class.
       - id: interrogate
         args:
           - --fail-under=100
