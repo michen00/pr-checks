@@ -89,7 +89,7 @@ def test_every_rule_runs_whatever_the_others_find() -> None:
 
 @pytest.mark.parametrize(
     ('subject_line', 'problem'),
-    [
+    (
         ('add config precedence', "there is no 'type: ' prefix"),
         ('feature: add config precedence', "'feature' is not a type"),
         ('Fix: add config precedence', "the type 'Fix' must be lowercase"),
@@ -99,7 +99,7 @@ def test_every_rule_runs_whatever_the_others_find() -> None:
         ('fix(api add config precedence', "'fix' must be followed by ': '"),
         ('docs:add a guide', "'docs' must be followed by ': '"),
         ('fix: ', "nothing follows 'fix: '"),
-    ],
+    ),
 )
 def test_a_malformed_subject_names_the_part_that_breaks_the_form(
     subject_line: str, problem: str
@@ -119,7 +119,7 @@ def test_a_trailing_period_blocks() -> None:
 
 @pytest.mark.parametrize(
     'subject',
-    ['feat: Add a rule', 'fix: URL-encode the owner', 'feat: [PLT-12] Add a rule'],
+    ('feat: Add a rule', 'fix: URL-encode the owner', 'feat: [PLT-12] Add a rule'),
 )
 def test_a_capitalized_subject_blocks(subject: str) -> None:
     """A capital blocks, after a ticket key too, and a capitalized verb included."""
@@ -143,7 +143,7 @@ def test_scope_and_breaking_marker_parse() -> None:
 
 
 @pytest.mark.parametrize(
-    'scope', ['PR-check', 'API', 'pr check', 'Benchmark Literature']
+    'scope', ('PR-check', 'API', 'pr check', 'Benchmark Literature')
 )
 def test_a_scope_may_hold_any_text_but_a_parenthesis(scope: str) -> None:
     """A scope may hold capitals and spaces, such as the title of a page it edits.
@@ -157,7 +157,7 @@ def test_a_scope_may_hold_any_text_but_a_parenthesis(scope: str) -> None:
 # -- The maximum length --
 
 
-@pytest.mark.parametrize(('length', 'expected_ok'), [(50, True), (51, False)])
+@pytest.mark.parametrize(('length', 'expected_ok'), ((50, True), (51, False)))
 def test_subject_length_boundary(length: int, *, expected_ok: bool) -> None:
     """A subject blocks past the maximum and not at it."""
     found = check_subject('feat: ' + 'a' * (length - 6))
@@ -191,7 +191,7 @@ def test_an_unchecked_length_keeps_every_other_rule() -> None:
 
 @pytest.mark.parametrize(
     ('subject', 'errors'),
-    [
+    (
         pytest.param('feat: ' + 'a' * 44 + ' (#22)', [], id='50 typed, suffixed'),
         pytest.param(
             'feat: ' + 'a' * 45 + ' (#22)',
@@ -208,7 +208,7 @@ def test_an_unchecked_length_keeps_every_other_rule() -> None:
             ['subject: 51 chars exceeds hard max 50; cut at least 1'],
             id='51, no suffix',
         ),
-    ],
+    ),
 )
 def test_a_squash_suffix_can_go_uncounted(subject: str, errors: list[str]) -> None:
     """With `allow_squash_suffix`, a trailing ` (#N)` does not count.
@@ -225,13 +225,13 @@ def test_a_typed_suffix_counts_by_default() -> None:
     assert found.errors == ['title: 56 chars exceeds hard max 50; cut at least 6']
 
 
-@pytest.mark.parametrize('setting', ['off', 'OFF', ' Off ', 'none', 'false'])
+@pytest.mark.parametrize('setting', ('off', 'OFF', ' Off ', 'none', 'false'))
 def test_off_leaves_the_length_unchecked(setting: str) -> None:
     """`off`, `none` or `false`, in any case, means no maximum."""
     assert parse_max_length(setting) is None
 
 
-@pytest.mark.parametrize(('setting', 'maximum'), [('72', 72), (' 50 ', 50), (60, 60)])
+@pytest.mark.parametrize(('setting', 'maximum'), (('72', 72), (' 50 ', 50), (60, 60)))
 def test_a_positive_whole_number_is_the_maximum(
     setting: int | str, maximum: int
 ) -> None:
@@ -239,7 +239,7 @@ def test_a_positive_whole_number_is_the_maximum(
     assert parse_max_length(setting) == maximum
 
 
-@pytest.mark.parametrize('setting', ['', 'sixty', '0', '-3', '3.5'])
+@pytest.mark.parametrize('setting', ('', 'sixty', '0', '-3', '3.5'))
 def test_an_unusable_maximum_is_an_error(setting: str) -> None:
     """A setting that is neither a positive whole number nor `off` raises."""
     with pytest.raises(ValueError, match='positive whole number or off'):
@@ -302,12 +302,12 @@ def test_skipping_every_rule_reports_nothing() -> None:
 
 @pytest.mark.parametrize(
     ('subject', 'first_word'),
-    [
+    (
         pytest.param('Guard the empty body', 'Guard', id='no prefix'),
         pytest.param('deps: Bump the lock', 'Bump', id='unknown type'),
         pytest.param('api(v2)!: Drop a field', 'Drop', id='scope and marker'),
         pytest.param('[PLT-12] Add a rule', 'Add', id='ticket key'),
-    ],
+    ),
 )
 def test_without_the_form_rule_the_first_word_follows_any_prefix(
     subject: str, first_word: str
@@ -327,7 +327,7 @@ def test_without_the_form_rule_the_first_word_follows_any_prefix(
 
 @pytest.mark.parametrize(
     ('setting', 'rules'),
-    [
+    (
         pytest.param('', set(), id='empty'),
         pytest.param('conventional', {Rule.CONVENTIONAL}, id='one'),
         pytest.param(
@@ -341,7 +341,7 @@ def test_without_the_form_rule_the_first_word_follows_any_prefix(
             id='YAML block',
         ),
         pytest.param('period,,period', {Rule.PERIOD}, id='repeated'),
-    ],
+    ),
 )
 def test_rule_names_parse_from_any_separator(setting: str, rules: set[Rule]) -> None:
     """Names are separated by spaces, commas or newlines, and read in any case."""
@@ -350,10 +350,10 @@ def test_rule_names_parse_from_any_separator(setting: str, rules: set[Rule]) -> 
 
 @pytest.mark.parametrize(
     ('setting', 'unknown'),
-    [
+    (
         ('conventional case', "unknown rule 'case'"),
         ('case, mood', "unknown rules 'case', 'mood'"),
-    ],
+    ),
 )
 def test_an_unknown_rule_name_is_an_error(setting: str, unknown: str) -> None:
     """The error names each unknown name, then every rule there is."""
@@ -371,7 +371,7 @@ def test_the_argparse_type_returns_the_parsed_rules() -> None:
 
 @pytest.mark.parametrize(
     ('skip', 'max_length', 'note'),
-    [
+    (
         pytest.param(set(), 50, '', id='every rule ran'),
         pytest.param(set(), None, ', length not checked', id='no maximum'),
         pytest.param({Rule.LENGTH}, 50, ', length not checked', id='length skipped'),
@@ -387,7 +387,7 @@ def test_the_argparse_type_returns_the_parsed_rules() -> None:
             ', conventional, length and imperative not checked',
             id='three',
         ),
-    ],
+    ),
 )
 def test_the_note_names_each_rule_that_did_not_run(
     skip: set[Rule], max_length: int | None, note: str
@@ -408,7 +408,7 @@ def test_a_past_tense_first_word_warns_only() -> None:
 
 @pytest.mark.parametrize(
     'subject',
-    ['feat: adding a rule', 'feat: bringing in a rule', 'fix: trying the fallback'],
+    ('feat: adding a rule', 'feat: bringing in a rule', 'fix: trying the fallback'),
 )
 def test_a_gerund_first_word_warns_only(subject: str) -> None:
     """A gerund subject advises but does not block, a y before the -ing included."""
@@ -419,24 +419,24 @@ def test_a_gerund_first_word_warns_only(subject: str) -> None:
 
 @pytest.mark.parametrize(
     'subject',
-    [
+    (
         'docs: bring the guide up to date',
         'feat: string the steps together',
         'fix: ping the host before the call',
-    ],
+    ),
 )
 def test_a_verb_ending_in_ing_is_not_a_gerund(subject: str) -> None:
     """A verb whose own ending is -ing, such as bring, raises no mood warning."""
     assert check_subject(subject).warnings == []
 
 
-@pytest.mark.parametrize('plan_id', ['F5', 'S3', 'Phase 2', 'Slice 1a'])
+@pytest.mark.parametrize('plan_id', ('F5', 'S3', 'Phase 2', 'Slice 1a'))
 def test_a_plan_identifier_is_not_reported_by_default(plan_id: str) -> None:
     """The plan identifier warning is off unless the caller asks for it."""
     assert not check_subject(f'feat: add {plan_id} probe').warnings
 
 
-@pytest.mark.parametrize('plan_id', ['F5', 'S3', 'Phase 2', 'Slice 1a'])
+@pytest.mark.parametrize('plan_id', ('F5', 'S3', 'Phase 2', 'Slice 1a'))
 def test_a_plan_identifier_warns_only_when_asked(plan_id: str) -> None:
     """With `warn_plan_ids`, a plan identifier advises but does not block."""
     found = check_subject(f'feat: add {plan_id} probe', warn_plan_ids=True)

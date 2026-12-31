@@ -45,7 +45,7 @@ esac
 """
 
 
-def _run(  # noqa: PLR0913
+def _run(  # noqa: PLR0913 -- keyword-only stub inputs
     tmp_path: Path,
     *,
     warnings: dict[str, str] | None = None,
@@ -147,7 +147,7 @@ def test_no_findings_delete_the_comment(tmp_path: Path) -> None:
     assert 'issues/comments/42' in result.stdout
 
 
-@pytest.mark.parametrize('warnings', [{}, None], ids=['empty', 'absent'])
+@pytest.mark.parametrize('warnings', ({}, None), ids=['empty', 'absent'])
 def test_a_clean_run_with_no_comment_writes_nothing(
     tmp_path: Path, warnings: dict[str, str] | None
 ) -> None:
@@ -172,7 +172,7 @@ def test_a_persons_comment_with_the_marker_is_left_alone(tmp_path: Path) -> None
 # -- Findings this run cannot read leave the comment alone --
 
 
-@pytest.mark.parametrize('findings_format', [None, '2\n'], ids=['missing', 'newer'])
+@pytest.mark.parametrize('findings_format', (None, '2\n'), ids=['missing', 'newer'])
 def test_findings_in_another_format_change_nothing(
     tmp_path: Path, findings_format: str | None
 ) -> None:
@@ -203,7 +203,7 @@ def test_a_head_sha_that_is_not_a_sha_is_refused(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     'pulls',
-    [
+    (
         pytest.param((), id='no pull request'),
         pytest.param(({**_OPEN_PULL, 'state': 'closed'},), id='closed'),
         pytest.param(
@@ -227,7 +227,7 @@ def test_a_head_sha_that_is_not_a_sha_is_refused(tmp_path: Path) -> None:
             ({**_OPEN_PULL, 'head': {**_OPEN_PULL['head'], 'repo': None}},),
             id='deleted repository',
         ),
-    ],
+    ),
 )
 def test_no_open_pull_request_with_this_head_means_no_comment(
     tmp_path: Path, pulls: tuple[dict[str, Any], ...]
@@ -308,11 +308,11 @@ def test_warnings_alone_do_not_claim_a_failure(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ('warnings', 'errors'),
-    [
+    (
         ({'body': 'unfilled template placeholder <placeholder>\n'}, None),
         (None, {'body': 'a slot <img src=x onerror=alert(1)>\n'}),
         ({'<img src=x>': 'a finding\n'}, None),
-    ],
+    ),
     ids=['warning', 'error', 'file name'],
 )
 def test_html_in_a_finding_renders_as_text(
@@ -339,12 +339,12 @@ def test_a_finding_mentions_no_one_and_links_no_issue(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     'address',
-    [
+    (
         'https://evil.example/a',
         'HTTP://EVIL.EXAMPLE/b',
         'www.evil.example/c',
         'WWW.EVIL.EXAMPLE/d',
-    ],
+    ),
 )
 def test_a_finding_links_no_web_address(tmp_path: Path, address: str) -> None:
     """GitHub links a bare address, so a zero-width space after : or before . breaks it.

@@ -86,7 +86,7 @@ def test_an_untagged_fence_blocks() -> None:
 
 @pytest.mark.parametrize(
     ('body', 'untagged'),
-    [
+    (
         pytest.param('```\nraw\n```\n', True, id='backticks'),
         pytest.param('```python\nx\n```\n', False, id='tagged backticks'),
         pytest.param('~~~\nraw\n~~~\n', True, id='tildes'),
@@ -135,7 +135,7 @@ def test_an_untagged_fence_blocks() -> None:
         ),
         pytest.param('<pre>\n```\nraw\n```\n</pre>\n', False, id='inside pre'),
         pytest.param('```\r\nraw\r\n```\r\n', True, id='CRLF line endings'),
-    ],
+    ),
 )
 def test_a_fence_is_what_commonmark_parses_as_one(body: str, *, untagged: bool) -> None:
     """A fence is reported exactly when CommonMark parses one with no tag."""
@@ -202,7 +202,7 @@ def test_a_todo_marker_warns_only() -> None:
 
 @pytest.mark.parametrize(
     'directive',
-    [
+    (
         '<!-- markdownlint-disable MD033 -->',
         '<!-- markdownlint-enable MD033 -->',
         '<!-- markdownlint-disable-next-line MD033 -->',
@@ -211,7 +211,7 @@ def test_a_todo_marker_warns_only() -> None:
         '<!-- markdownlint-restore -->',
         '<!-- markdownlint-disable -->',
         '<!--markdownlint-disable   MD033  MD013-->',
-    ],
+    ),
 )
 def test_a_markdownlint_directive_warns_only(directive: str) -> None:
     """Every markdownlint directive form advises but does not block."""
@@ -240,7 +240,7 @@ def test_the_markdownlint_warning_quotes_only_the_directive() -> None:
 
 @pytest.mark.parametrize(
     'body',
-    [
+    (
         pytest.param(
             '## Summary\n\n<!-- kept deliberately for the next reader -->\n',
             id='an ordinary HTML comment',
@@ -249,7 +249,7 @@ def test_the_markdownlint_warning_quotes_only_the_directive() -> None:
             '## Summary\n\nI dropped the markdownlint-disable lines.\n',
             id='prose naming a directive',
         ),
-    ],
+    ),
 )
 def test_what_is_not_a_directive_is_not_reported(body: str) -> None:
     """Only a markdownlint directive comment is template noise."""
@@ -279,7 +279,7 @@ def test_every_finding_says_what_to_do_about_it() -> None:
 
 @pytest.mark.parametrize(
     'body',
-    [
+    (
         pytest.param('```python\n# TODO: wire this up\n```\n', id='TODO in a fence'),
         pytest.param('the `TBD` body warning\n', id='TBD in a code span'),
         pytest.param('write ``TODO`` to mean it\n', id='TODO in a double-tick span'),
@@ -292,7 +292,7 @@ def test_every_finding_says_what_to_do_about_it() -> None:
             'omit `<!-- markdownlint-disable MD033 -->` from the body\n',
             id='directive in a code span',
         ),
-    ],
+    ),
 )
 def test_text_in_code_is_not_reported(body: str) -> None:
     """A marker, slot or directive written as code is an example."""
@@ -301,7 +301,7 @@ def test_text_in_code_is_not_reported(body: str) -> None:
 
 @pytest.mark.parametrize(
     'body',
-    [
+    (
         pytest.param('TODO explain why\n\n```python\nx = 1\n```\n', id='TODO'),
         pytest.param('<reason>\n\n```python\nx = 1\n```\n', id='slot'),
         pytest.param(
@@ -313,7 +313,7 @@ def test_text_in_code_is_not_reported(body: str) -> None:
             '```python\nx = 1\n```\n\nTODO explain\n\n```python\ny = 2\n```\n',
             id='TODO between two fences',
         ),
-    ],
+    ),
 )
 def test_text_beside_code_is_still_reported(body: str) -> None:
     """Removing code does not hide what is left in the prose around it."""
@@ -324,7 +324,7 @@ def test_text_beside_code_is_still_reported(body: str) -> None:
 
 @pytest.mark.parametrize(
     ('body', 'reported'),
-    [
+    (
         pytest.param(
             '````markdown\n```python\n<slot>\n```\n````\n',
             False,
@@ -344,7 +344,7 @@ def test_text_beside_code_is_still_reported(body: str) -> None:
         pytest.param(
             'Example:\n\n    <slot>\n', False, id='inside an indented code block'
         ),
-    ],
+    ),
 )
 def test_fence_boundaries_decide_what_is_code(body: str, *, reported: bool) -> None:
     """A placeholder is skipped inside a code block and reported outside one."""
@@ -354,10 +354,10 @@ def test_fence_boundaries_decide_what_is_code(body: str, *, reported: bool) -> N
 
 @pytest.mark.parametrize(
     ('pattern', 'line'),
-    [
+    (
         pytest.param('_PLACEHOLDER', '<' * 60_000, id='angle brackets'),
         pytest.param('_INLINE_CODE', '`' * 20_000, id='backticks'),
-    ],
+    ),
 )
 def test_a_long_run_of_one_character_is_scanned_quickly(
     pattern: str, line: str
@@ -378,7 +378,7 @@ def test_a_long_run_of_one_character_is_scanned_quickly(
 # -- The command line --
 
 
-@pytest.mark.parametrize('body', [_GOOD_BODY, '## Summary\n\nonly this\n'])
+@pytest.mark.parametrize('body', (_GOOD_BODY, '## Summary\n\nonly this\n'))
 def test_a_missing_section_does_not_fail_the_command(body: str, tmp_path: Path) -> None:
     """The command exits 0 either way, because a missing section only advises."""
     body_file = tmp_path / 'body.md'

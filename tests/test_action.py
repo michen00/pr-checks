@@ -88,7 +88,7 @@ def test_the_defaults_check_the_title_and_body(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(
     ('inputs', 'code', 'printed'),
-    [
+    (
         pytest.param(
             {'max_length': '10'}, 1, 'title: 1 error(s)\nbody OK\n', id='max-length'
         ),
@@ -128,7 +128,7 @@ def test_the_defaults_check_the_title_and_body(tmp_path: Path) -> None:
             'title OK (with warnings)\nbody OK\n',
             id='warn-plan-ids',
         ),
-    ],
+    ),
 )
 def test_an_input_reaches_the_checks(
     tmp_path: Path, inputs: dict[str, str], code: int, printed: str

@@ -126,11 +126,11 @@ def test_a_missing_body_is_an_empty_one(pull_request: pytest.MonkeyPatch) -> Non
 
 @pytest.mark.parametrize(
     ('options', 'printed'),
-    [
+    (
         (['--check-title=false'], 'body OK\n'),
         (['--check-body=FALSE'], 'title OK\n'),
         (['--check-title=false', '--check-body=false'], ''),
-    ],
+    ),
 )
 def test_a_check_can_be_turned_off(
     options: list[str], printed: str, capsys: pytest.CaptureFixture[str]
@@ -197,7 +197,7 @@ def test_an_empty_title_is_a_usage_error(
 
 @pytest.mark.parametrize(
     ('option', 'message'),
-    [
+    (
         (
             '--check-body=yes',
             "argument --check-body: expected true or false, not 'yes'",
@@ -207,7 +207,7 @@ def test_an_empty_title_is_a_usage_error(
             '--skip-title-rules=conventional,case',
             "argument --skip-title-rules: unknown rule 'case'; the rules are",
         ),
-    ],
+    ),
 )
 def test_an_unusable_option_is_a_usage_error(
     option: str, message: str, capsys: pytest.CaptureFixture[str]
@@ -219,7 +219,7 @@ def test_an_unusable_option_is_a_usage_error(
     assert message in capsys.readouterr().err
 
 
-@pytest.mark.parametrize('target', ['elsewhere', 'repo/../elsewhere'])
+@pytest.mark.parametrize('target', ('elsewhere', 'repo/../elsewhere'))
 def test_a_findings_dir_outside_the_allowed_roots_is_refused(
     pull_request: pytest.MonkeyPatch,
     tmp_path: Path,
