@@ -195,7 +195,7 @@ The `body` check reads the pull request's description, which GitHub's API calls 
 
 - **A fenced code block with no language tag** is an error, because the author can always add one: `text` fits a block that is not code.
 - **A missing section** is a warning: a level-two heading named in `required-sections` that the description does not have. A small change may not need every section.
-- **An unfilled placeholder** such as `<describe the change>`, **a TBD or TODO marker**, and **a markdownlint directive comment** are warnings. Text inside code blocks and code spans is not searched, so a token quoted as an example is not reported.
+- **An unfilled placeholder** such as `<describe the change>`, **a TBD or TODO marker**, and **a markdownlint directive comment** are warnings. Text inside code blocks and code spans is not searched, so a token quoted as an example is not reported. An HTML tag such as `<br/>`, a web address, and an email address in angle brackets are not placeholders.
 
 ## Inputs
 

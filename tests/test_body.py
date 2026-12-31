@@ -181,6 +181,60 @@ def test_an_html_tag_is_not_a_placeholder() -> None:
     assert not check_body(body, _SECTIONS).warnings
 
 
+@pytest.mark.parametrize(
+    'markup',
+    (
+        pytest.param('one<br/>two', id='void tag without a space'),
+        pytest.param('one<br />two', id='void tag with a space'),
+        pytest.param('<details open>\n\nlog\n\n</details>', id='bare attribute'),
+        pytest.param('<img width="400" alt="a chart" src="a.png" />', id='image'),
+        pytest.param('<a href="https://e.example">the log</a>', id='link tag'),
+        pytest.param(
+            '<table><tr><th>x</th></tr><tr><td width=50%>1</td></tr></table>',
+            id='table',
+        ),
+        pytest.param(
+            '<picture><source media="(width > 9px)" srcset="a.png"></picture>',
+            id='attribute that holds an angle bracket',
+        ),
+        pytest.param('<P ALIGN="center">Hi</P>', id='capitals'),
+        pytest.param('<time datetime="2026-01-02">Friday</time>', id='closing tag'),
+        pytest.param('See <https://e.example/a?b=c#d>.', id='web address'),
+        pytest.param('Reviewed-by: Ada <ada@e.example>', id='email address'),
+    ),
+)
+def test_markup_and_links_are_not_placeholders(markup: str) -> None:
+    """HTML and links the author wrote pass, and a slot after them is still found."""
+    assert not check_body(f'{markup}\n').warnings
+
+    found = check_body(f'{markup}\n\n<reason>\n')
+    assert [w.split(' — ')[0] for w in found.warnings] == [
+        'unfilled template placeholder <reason>'
+    ]
+
+
+@pytest.mark.parametrize(
+    'slot',
+    (
+        '<a short description>',
+        '<summary of the change>',
+        '<table of results>',
+        '<source>',
+        '<time>',
+        '<issue-number>',
+        '<user@host>',
+        '<host:port>',
+        '<https://e.example/ then the issue number>',
+    ),
+)
+def test_a_slot_that_resembles_markup_is_a_placeholder(slot: str) -> None:
+    """A slot is reported even when it opens as a tag or a link does."""
+    found = check_body(f'{slot}\n')
+    assert [w.split(' — ')[0] for w in found.warnings] == [
+        f'unfilled template placeholder {slot}'
+    ]
+
+
 def test_a_stray_angle_bracket_does_not_hide_a_placeholder() -> None:
     """A `<` before a slot on the same line does not swallow the slot."""
     body = '## Summary\n\nWhen a < b, use <reason>.\n\n## Testing\n\n- [x] ok\n'
@@ -373,6 +427,15 @@ def test_a_long_run_of_one_character_is_scanned_quickly(
     start = time.perf_counter()
     scan.sub(' ', line)
     assert time.perf_counter() - start < 1
+
+
+def test_a_long_run_inside_angle_brackets_is_scanned_quickly() -> None:
+    """Telling a slot from an email address takes time linear in its length."""
+    body = f'<a@{"." * 60_000}@>\n'
+    start = time.perf_counter()
+    found = check_body(body)
+    assert time.perf_counter() - start < 1
+    assert any('placeholder' in w for w in found.warnings)
 
 
 # -- The command line --

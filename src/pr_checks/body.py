@@ -32,21 +32,55 @@ from .findings import Findings
 if TYPE_CHECKING:
     from collections.abc import Iterable, Sequence
 
+# Tags used without attributes. A tag such as `source` or `time`, whose bare name reads
+# as a slot, is known by its attributes instead.
 _HTML_TAGS = frozenset(
     {
         'b',
+        'blockquote',
         'br',
         'code',
+        'dd',
+        'del',
         'details',
+        'div',
+        'dl',
+        'dt',
         'em',
+        'h1',
+        'h2',
+        'h3',
+        'h4',
+        'h5',
+        'h6',
         'hr',
         'i',
+        'ins',
         'kbd',
+        'li',
+        'ol',
+        'p',
+        'picture',
+        'pre',
+        's',
+        'samp',
+        'span',
+        'strong',
         'sub',
         'summary',
         'sup',
+        'table',
+        'tbody',
+        'td',
+        'tfoot',
+        'th',
+        'thead',
+        'tr',
+        'ul',
     }
 )
+_ATTRIBUTE = re.compile(r'\s[a-z][\w:.-]*=', re.IGNORECASE)
+_LINK = re.compile(r'https?://\S+|[^\s@]+@[^\s@]*\.[^\s@.]+', re.IGNORECASE)
 # Neither pattern backtracks across a long run of `<` or backticks.
 _PLACEHOLDER = re.compile(r'<([^<>\n]+)>')
 _INLINE_CODE = re.compile(r'(?<!`)(?P<ticks>`+)(?!`).+?(?<!`)(?P=ticks)(?!`)')
@@ -59,18 +93,25 @@ _MARKDOWNLINT = re.compile(
 )
 
 
+def _is_markup(inner: str) -> bool:
+    """Whether the text between two angle brackets makes them a tag or a link."""
+    name, *rest = inner.lower().removesuffix('/').split()
+    return (
+        (name in _HTML_TAGS and rest in ([], ['open']))
+        or _ATTRIBUTE.search(inner) is not None
+        or _LINK.fullmatch(inner) is not None
+    )
+
+
 def _unfilled_placeholder(text: str) -> str | None:
     """Return the first unfilled angle-bracket placeholder, or None.
 
-    It returns the slot so the finding can say which one to fill. An HTML tag the
-    author meant to keep, such as `<details>`, is skipped.
+    It returns the slot so the finding can say which one to fill. HTML and links the
+    author meant to keep, such as `<details>` and `<https://e.example>`, are skipped.
     """
     for match in _PLACEHOLDER.finditer(text):
-        inner = match.group(1).strip().lstrip('/')
-        first = inner.split(maxsplit=1)[0].lower() if inner else ''
-        if first in _HTML_TAGS:
-            continue
-        if inner[:1].isalpha():
+        inner = match.group(1).strip()
+        if inner[:1].isalpha() and not _is_markup(inner):
             return match.group(0)
     return None
 
