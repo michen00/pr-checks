@@ -31,8 +31,7 @@ _SHA = '3d3c42e5aac5ba805825da76410c181273ba90b1'
 
 def _problem(line: str) -> str | None:
     """Return why a `uses:` line is not pinned, or None if it is."""
-    match = _USES.match(line)
-    if match is None:
+    if (match := _USES.match(line)) is None:
         return 'not a uses: line'
     ref, comment = match['ref'], match['comment']
     if ref.startswith('./'):

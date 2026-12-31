@@ -46,10 +46,10 @@ def _steps(workflow: Mapping[Any, Any], job: str) -> dict[str, dict[str, Any]]:
 def _names(setting: str) -> set[str]:
     """Return the names in a comma- or newline-separated list, in lowercase."""
     return {
-        name.strip().lower()
+        stripped.lower()
         for line in setting.splitlines()
         for name in line.split(',')
-        if name.strip()
+        if (stripped := name.strip())
     }
 
 

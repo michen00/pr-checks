@@ -51,8 +51,7 @@ FINDINGS_FORMAT = 1
 
 def _boolean(text: str) -> bool:
     """Parse an action input's `true` or `false`, in any case."""
-    value = text.strip().lower()
-    if value not in {'true', 'false'}:
+    if (value := text.strip().lower()) not in {'true', 'false'}:
         message = f'expected true or false, not {text!r}'
         raise argparse.ArgumentTypeError(message)
     return value == 'true'
@@ -177,9 +176,9 @@ def main(argv: Sequence[str] | None = None) -> int:
             )
         if args.check_body:
             sections = (
-                line.strip()
+                section
                 for line in args.required_sections.splitlines()
-                if line.strip()
+                if (section := line.strip())
             )
             results['body'] = check_body(os.environ.get('PR_BODY', ''), sections)
     title_unchecked = unchecked_note(args.skip_title_rules, args.max_length)
