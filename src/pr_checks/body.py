@@ -30,7 +30,7 @@ from markdown_it import MarkdownIt
 from .findings import Findings
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable
 
 _HTML_TAGS = frozenset(
     {
@@ -134,7 +134,7 @@ def _has_heading(body: str, section: str) -> bool:
     return re.search(pattern, body, re.IGNORECASE | re.MULTILINE) is not None
 
 
-def check_body(body: str, required: Sequence[str] = ()) -> Findings:
+def check_body(body: str, required: Iterable[str] = ()) -> Findings:
     """Check a pull request body for the `required` sections and leftover text."""
     found = Findings()
     found.warnings.extend(

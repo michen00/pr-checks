@@ -174,11 +174,11 @@ def main(argv: list[str] | None = None) -> int:
                 warn_plan_ids=args.warn_plan_ids,
             )
         if args.check_body:
-            sections = [
+            sections = (
                 line.strip()
                 for line in args.required_sections.splitlines()
                 if line.strip()
-            ]
+            )
             results['body'] = check_body(os.environ.get('PR_BODY', ''), sections)
     title_unchecked = unchecked_note(args.skip_title_rules, args.max_length)
     for check, found in results.items():

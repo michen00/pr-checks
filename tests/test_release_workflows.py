@@ -174,7 +174,7 @@ def test_the_worthiness_gate_counts_the_groups_cliff_toml_releases() -> None:
         for parser in config['git']['commit_parsers']
         if 'group' in parser
     }
-    indexes = [groups[f'^{kind}'][5:7] for kind in ('feat', 'fix', 'perf', 'revert')]
+    indexes = (groups[f'^{kind}'][5:7] for kind in ('feat', 'fix', 'perf', 'revert'))
     script = _steps(_workflow('release-pr.yml'), 'resolve')['Resolve release version']
     assert f'^<!-- ({"|".join(indexes)}) -->' in script['run']
 

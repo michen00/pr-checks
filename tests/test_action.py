@@ -41,7 +41,7 @@ def _check(tmp_path: Path, **inputs: str) -> subprocess.CompletedProcess[str]:
         name: str(spec.get('default', '')) for name, spec in _ACTION['inputs'].items()
     }
     values.update(_PULL_REQUEST)
-    values.update({name.replace('_', '-'): value for name, value in inputs.items()})
+    values.update((name.replace('_', '-'), value) for name, value in inputs.items())
     context = {f'inputs.{name}': value for name, value in values.items()}
     context['github.action_path'] = str(_ROOT)
     context['runner.temp'] = str(tmp_path)

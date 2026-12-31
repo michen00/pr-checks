@@ -9,6 +9,7 @@ test_workflow_injection.py.
 
 import os
 import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -62,13 +63,13 @@ def _writes(workflow: dict[Any, Any]) -> bool:
     )
 
 
-def _pull_request_workflows() -> list[Any]:
+def _pull_request_workflows() -> Iterator[Any]:
     """Return every workflow triggered by `pull_request`, as one parameter each."""
-    return [
+    return (
         pytest.param(path, id=path.name)
         for path in sorted(_WORKFLOWS.glob('*.y*ml'))
         if 'pull_request' in _triggers(_load(path))
-    ]
+    )
 
 
 @pytest.mark.parametrize(
