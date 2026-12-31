@@ -337,8 +337,7 @@ def unchecked_note(skip: Collection[Rule], max_length: int | None) -> str:
     return f', {listed} not checked'
 
 
-# Every option is keyword-only and has a default, so a caller names only those it sets.
-def check_subject(  # noqa: PLR0913
+def check_subject(  # noqa: PLR0913 -- keyword-only options, named only when set
     subject_line: str,
     *,
     label: str = 'subject',

@@ -45,7 +45,7 @@ esac
 """
 
 
-def _run(  # noqa: PLR0913
+def _run(  # noqa: PLR0913 -- keyword-only stub inputs
     tmp_path: Path,
     *,
     warnings: dict[str, str] | None = None,
