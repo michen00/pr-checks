@@ -86,7 +86,7 @@ def test_skipped_rules_do_not_run_and_the_log_says_so(
     assert title.main(['Guard the empty body', '--skip-rules', 'conventional']) == 1
     assert 'must start lowercase' in capsys.readouterr().err
 
-    options = ['--skip-rules', 'conventional,lowercase']
+    options = '--skip-rules', 'conventional,lowercase'
     assert title.main(['Guard the empty body', *options]) == 0
     assert capsys.readouterr().out == (
         'title OK, conventional and lowercase not checked\n'

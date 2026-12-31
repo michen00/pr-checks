@@ -9,6 +9,7 @@ token in .git/config.
 """
 
 import re
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -45,14 +46,14 @@ def _problem(line: str) -> str | None:
     return None
 
 
-def _uses_lines() -> list[Any]:
+def _uses_lines() -> tuple[Any, ...]:
     """Return every `uses:` line in the definitions, named by file and line number."""
     params = []
-    definitions = [
+    definitions = (
         *_WORKFLOWS.glob('*.y*ml'),
         *_ROOT.glob('action.y*ml'),
         *_ROOT.glob('*/action.y*ml'),
-    ]
+    )
     for path in sorted(definitions):
         lines = path.read_text(encoding='utf-8').splitlines()
         params.extend(
@@ -60,10 +61,10 @@ def _uses_lines() -> list[Any]:
             for number, line in enumerate(lines, 1)
             if _USES.match(line)
         )
-    return params
+    return tuple(params)
 
 
-def _checkout_steps() -> list[Any]:
+def _checkout_steps() -> tuple[Any, ...]:
     """Return every actions/checkout step, named by file and job."""
     params = []
     for path in sorted(_WORKFLOWS.glob('*.y*ml')):
@@ -71,10 +72,10 @@ def _checkout_steps() -> list[Any]:
         for job_id, job in workflow['jobs'].items():
             params.extend(
                 pytest.param(step, id=f'{path.name}:{job_id}')
-                for step in job.get('steps', [])
+                for step in job.get('steps', ())
                 if step.get('uses', '').startswith('actions/checkout@')
             )
-    return params
+    return tuple(params)
 
 
 @pytest.mark.parametrize('line', _uses_lines())
@@ -84,7 +85,7 @@ def test_every_action_is_pinned_to_a_commit_with_its_release(line: str) -> None:
 
 
 @pytest.mark.parametrize('step', _checkout_steps())
-def test_every_checkout_drops_its_credential(step: dict[str, Any]) -> None:
+def test_every_checkout_drops_its_credential(step: Mapping[str, Any]) -> None:
     """actions/checkout keeps the job's token in .git/config unless told not to."""
     assert step.get('with', {}).get('persist-credentials') is False
 

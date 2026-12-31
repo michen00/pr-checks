@@ -1,5 +1,6 @@
 """Tests for `python -m pr_checks`, the command the action runs."""
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import pytest
@@ -133,7 +134,7 @@ def test_a_missing_body_is_an_empty_one(pull_request: pytest.MonkeyPatch) -> Non
     ),
 )
 def test_a_check_can_be_turned_off(
-    options: list[str], printed: str, capsys: pytest.CaptureFixture[str]
+    options: Sequence[str], printed: str, capsys: pytest.CaptureFixture[str]
 ) -> None:
     """A check that is off does not run and prints nothing."""
     assert main(options) == 0

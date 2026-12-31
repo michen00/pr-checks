@@ -2,6 +2,8 @@
 
 import argparse
 import re
+from collections.abc import Collection
+from collections.abc import Set as AbstractSet
 
 import pytest
 
@@ -274,7 +276,7 @@ _FINDING_OF = {
 
 def _rules_reported(found: Findings) -> set[Rule]:
     """Return the rules `found` holds a finding of."""
-    messages = [*found.errors, *found.warnings]
+    messages = *found.errors, *found.warnings
     return {
         rule
         for rule, marker in _FINDING_OF.items()
@@ -343,7 +345,9 @@ def test_without_the_form_rule_the_first_word_follows_any_prefix(
         pytest.param('period,,period', {Rule.PERIOD}, id='repeated'),
     ),
 )
-def test_rule_names_parse_from_any_separator(setting: str, rules: set[Rule]) -> None:
+def test_rule_names_parse_from_any_separator(
+    setting: str, rules: AbstractSet[Rule]
+) -> None:
     """Names are separated by spaces, commas or newlines, and read in any case."""
     assert parse_rules(setting) == rules
 
@@ -390,7 +394,7 @@ def test_the_argparse_type_returns_the_parsed_rules() -> None:
     ),
 )
 def test_the_note_names_each_rule_that_did_not_run(
-    skip: set[Rule], max_length: int | None, note: str
+    skip: Collection[Rule], max_length: int | None, note: str
 ) -> None:
     """The verdict's note lists the unchecked rules in the order they run."""
     assert unchecked_note(skip, max_length) == note

@@ -30,7 +30,7 @@ from markdown_it import MarkdownIt
 from .findings import Findings
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Iterable, Sequence
 
 _HTML_TAGS = frozenset(
     {
@@ -167,7 +167,7 @@ def check_body(body: str, required: Iterable[str] = ()) -> Findings:
     return found
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Check the body and return a process exit code."""
     parser = argparse.ArgumentParser(description='Check a pull request body.')
     parser.add_argument(
@@ -178,7 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         '--require',
         nargs='*',
-        default=[],
+        default=(),
         metavar='SECTION',
         help='level-two headings to expect (default: none)',
     )
