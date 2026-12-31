@@ -141,16 +141,14 @@ def _lines(body: str) -> list[str]:
     return body.replace('\r\n', '\n').replace('\r', '\n').split('\n')
 
 
-def _strip_code(body: str) -> str:
-    """Return the body with code blocks dropped and inline code spans blanked out."""
+def _drop_code_blocks(body: str) -> str:
+    """Return the body without its fenced and indented code blocks."""
     code: set[int] = set()
     for token in _PARSER.parse(body):
         if token.type in _CODE_BLOCKS and token.map is not None:
             code.update(range(*token.map))
     return '\n'.join(
-        _INLINE_CODE.sub(' ', line)
-        for number, line in enumerate(_lines(body))
-        if number not in code
+        line for number, line in enumerate(_lines(body)) if number not in code
     )
 
 
@@ -170,22 +168,23 @@ def _has_unlabeled_fence(body: str) -> bool:
     )
 
 
-def _has_heading(body: str, section: str) -> bool:
-    """Whether the body has a level-two heading whose text starts with the section."""
-    pattern = rf'^##[ \t]+{re.escape(section)}\b'
-    return re.search(pattern, body, re.IGNORECASE | re.MULTILINE) is not None
+def _has_heading(text: str, section: str) -> bool:
+    """Whether a level-two heading in the text starts with the section's name."""
+    pattern = rf'^##[ \t]+{re.escape(section)}(?!\w)'
+    return re.search(pattern, text, re.IGNORECASE | re.MULTILINE) is not None
 
 
 def check_body(body: str, required: Iterable[str] = ()) -> Findings:
     """Check a pull request body for the `required` sections and leftover text."""
     found = Findings()
+    text = _drop_code_blocks(body)
     found.warnings.extend(
         f"missing template section '## {section}' — add it unless the change is too "
         'small to need one'
         for section in required
-        if not _has_heading(body, section)
+        if not _has_heading(text, section)
     )
-    prose = _strip_code(body)
+    prose = _INLINE_CODE.sub(' ', text)
     if (slot := _unfilled_placeholder(prose)) is not None:
         found.warnings.append(
             f'unfilled template placeholder {slot} — replace it with the real value, '
