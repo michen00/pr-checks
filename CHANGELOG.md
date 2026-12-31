@@ -4,6 +4,20 @@ All notable changes will be documented in this file. See [conventional commits](
 
 The format is based on [Keep a Changelog](https://keepachangelog.com) and this project adheres to [Semantic Versioning](https://semver.org).
 
+## [0.5.6](https://github.com/michen00/pr-checks/compare/v0.5.5..v0.5.6) - 2026-12-31
+
+### 🐛 Fixes
+
+- read coverage diffs as git writes them ([#83](https://github.com/michen00/pr-checks/issues/83)) - ([703d834](https://github.com/michen00/pr-checks/commit/703d83421baad0672177e5da425280e2993cdf90)) - [@michen00](https://github.com/michen00)
+- match Slice as a whole word ([#82](https://github.com/michen00/pr-checks/issues/82)) - ([82f816f](https://github.com/michen00/pr-checks/commit/82f816fe2485d21dc3656bf2e253fb4080a2f507)) - [@michen00](https://github.com/michen00)
+- read title rules past extra spaces ([#81](https://github.com/michen00/pr-checks/issues/81)) - ([cfa174b](https://github.com/michen00/pr-checks/commit/cfa174bf1718f6c6f361f8fe577fbba96bc26c10)) - [@michen00](https://github.com/michen00)
+- match whole section names outside code ([#80](https://github.com/michen00/pr-checks/issues/80)) - ([7e15c74](https://github.com/michen00/pr-checks/commit/7e15c7412436f63d0712e753c383c6d26f5d9a71)) - [@michen00](https://github.com/michen00)
+- tell markup from unfilled placeholders ([#79](https://github.com/michen00/pr-checks/issues/79)) - ([0c6cf44](https://github.com/michen00/pr-checks/commit/0c6cf44698f218162a95f3efee09ecc3adfccd78)) - [@michen00](https://github.com/michen00)
+
+### 👥 Contributors
+
+- [@michen00](https://github.com/michen00) | [Michael I Chen](mailto:michen00.github@gmail.com)
+
 ## [0.5.5](https://github.com/michen00/pr-checks/compare/v0.5.4..v0.5.5) - 2026-12-29
 
 This release follows 0.2.0. The only tag in between, `v0.5.4`, was never released. See [everything since 0.2.0](https://github.com/michen00/pr-checks/compare/v0.2.0..v0.5.5).
