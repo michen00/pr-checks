@@ -65,7 +65,7 @@ def test_off_passes_a_long_title_and_says_so(
     assert capsys.readouterr() == ('title OK, length not checked\n', '')
 
 
-@pytest.mark.parametrize('setting', ['0', '-3', 'sixty'])
+@pytest.mark.parametrize('setting', ('0', '-3', 'sixty'))
 def test_an_unusable_flag_is_a_usage_error(
     setting: str, capsys: pytest.CaptureFixture[str]
 ) -> None:

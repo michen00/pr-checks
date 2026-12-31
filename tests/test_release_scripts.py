@@ -38,7 +38,7 @@ def test_the_approve_suite_passes() -> None:
 
 @pytest.mark.parametrize(
     ('raw', 'expected'),
-    [('0.1.0', 'v0.1.0'), ('v1.2.3', 'v1.2.3'), ('v10.20.30', 'v10.20.30')],
+    (('0.1.0', 'v0.1.0'), ('v1.2.3', 'v1.2.3'), ('v10.20.30', 'v10.20.30')),
 )
 def test_a_version_is_normalized_to_its_tag(raw: str, expected: str) -> None:
     """A bare or v-prefixed X.Y.Z prints as vX.Y.Z."""
@@ -49,7 +49,7 @@ def test_a_version_is_normalized_to_its_tag(raw: str, expected: str) -> None:
 
 @pytest.mark.parametrize(
     'raw',
-    ['v1.2', '1.2.3.4', 'v1.2.x', 'v1.2.3; rm -rf /', 'v1.2.3\nv4.5.6', '', 'V1.2.3'],
+    ('v1.2', '1.2.3.4', 'v1.2.x', 'v1.2.3; rm -rf /', 'v1.2.3\nv4.5.6', '', 'V1.2.3'),
 )
 def test_anything_but_three_runs_of_digits_is_refused(raw: str) -> None:
     """A version that is not exactly X.Y.Z exits 1 and prints no tag."""
@@ -67,7 +67,7 @@ def test_a_bare_version_is_refused_where_a_tag_is_required() -> None:
 
 @pytest.mark.parametrize(
     'subject',
-    ['chore(release): prepare v0.2.0 (#31)', 'chore(release): prepare v0.2.0'],
+    ('chore(release): prepare v0.2.0 (#31)', 'chore(release): prepare v0.2.0'),
     ids=['squash-merged', 'rebase-merged'],
 )
 def test_a_release_subject_names_its_tag(subject: str) -> None:
@@ -79,14 +79,14 @@ def test_a_release_subject_names_its_tag(subject: str) -> None:
 
 @pytest.mark.parametrize(
     'subject',
-    [
+    (
         'fix: a bug (#30)',
         'chore(release): prepare 0.2.0',
         'chore(release): prepare v0.2.0; rm -rf / (#31)',
         'chore(release): prepare v0.2',
         'chore(release):  prepare v0.2.0',
         'Revert "chore(release): prepare v0.2.0"',
-    ],
+    ),
 )
 def test_any_other_subject_names_no_tag(subject: str) -> None:
     """A subject that is not exactly a release PR's title exits 1 and prints no tag."""

@@ -97,7 +97,7 @@ def test_the_scans_find_what_they_check() -> None:
 
 @pytest.mark.parametrize(
     ('line', 'pinned'),
-    [
+    (
         (f'- uses: actions/checkout@{_SHA} # v7.0.1', True),
         (f'  uses: owner/repo/path@{_SHA} # v1.2.3', True),
         ('- uses: ./.github/actions/local', True),
@@ -109,7 +109,7 @@ def test_the_scans_find_what_they_check() -> None:
         ('- uses: docker://rhysd/actionlint:latest', False),
         ('- uses: docker://rhysd/actionlint:1', False),
         ('- uses: docker://rhysd/actionlint', False),
-    ],
+    ),
 )
 def test_the_pin_check_tells_a_commit_from_a_tag(line: str, *, pinned: bool) -> None:
     """A SHA with an exact release passes; a tag, short SHA or bare major does not."""

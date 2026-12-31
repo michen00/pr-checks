@@ -113,7 +113,7 @@ def test_only_the_approved_job_reads_the_release_key() -> None:
 
 
 @pytest.mark.parametrize(
-    'step', ['Create and push the signed tag', 'Move the major tag']
+    'step', ('Create and push the signed tag', 'Move the major tag')
 )
 def test_a_tag_is_verified_before_it_is_pushed(step: str) -> None:
     """Each tag's signature is checked before the tag leaves the runner."""
@@ -230,14 +230,14 @@ def _resolve(
 
 @pytest.mark.parametrize(
     ('subject', 'version', 'expected'),
-    [
+    (
         (
             'chore(release): prepare v0.2.0 (#31)',
             '0.2.0',
             {'tag': 'v0.2.0', 'major': 'v0'},
         ),
         ('chore(release): prepare v1.2.3', '1.2.3', {'tag': 'v1.2.3', 'major': 'v1'}),
-    ],
+    ),
     ids=['squash-merged', 'rebase-merged'],
 )
 def test_release_tag_tags_the_release_its_commit_names(
@@ -251,10 +251,10 @@ def test_release_tag_tags_the_release_its_commit_names(
 
 @pytest.mark.parametrize(
     ('subject', 'version'),
-    [
+    (
         ('chore(release): prepare v0.2.0 (#31)', '0.1.9'),
         ('chore(release): prepare v0.2.0; echo pwned (#31)', '0.2.0'),
-    ],
+    ),
     ids=['version-mismatch', 'malformed-subject'],
 )
 def test_release_tag_refuses_a_commit_that_does_not_name_its_version(
@@ -321,7 +321,7 @@ def test_release_tag_accepts_the_merge_of_its_release_branch(tmp_path: Path) -> 
 
 @pytest.mark.parametrize(
     'pull',
-    [
+    (
         pytest.param({**_RELEASE_PULL, 'merged_at': None}, id='not merged'),
         pytest.param(
             {**_RELEASE_PULL, 'head': {**_RELEASE_PULL['head'], 'ref': 'feature'}},
@@ -341,7 +341,7 @@ def test_release_tag_accepts_the_merge_of_its_release_branch(tmp_path: Path) -> 
             },
             id='a fork',
         ),
-    ],
+    ),
 )
 def test_release_tag_refuses_a_commit_its_release_branch_did_not_bring(
     tmp_path: Path, pull: dict[str, Any]
