@@ -22,6 +22,9 @@ def _command_data(message: str) -> str:
     """Escape a workflow command's message, as GitHub's own toolkit does.
 
     An unescaped newline in a finding would start a second command.
+
+    Returns:
+        The message on one line, with `%` and line breaks percent-encoded.
     """
     return message.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A')
 

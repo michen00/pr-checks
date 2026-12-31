@@ -224,6 +224,9 @@ def _mood_problem(line: _Line) -> str | None:
 
     A past-tense or third-person word is one of a fixed list. A gerund ends in -ing
     with a vowel before the ending, which matches adding but not bring or string.
+
+    Returns:
+        The problem, or None if the word reads as neither.
     """
     word = line.first_word.lower()
     gerund = word.endswith('ing') and any(letter in 'aeiouy' for letter in word[:-3])
@@ -249,6 +252,9 @@ _WARNING_RULES: tuple[tuple[Rule, Callable[[_Line], str | None]], ...] = (
 def parse_max_length(setting: int | str) -> int | None:
     """Parse a positive whole number, or `off`, `none` or `false` in any case as None.
 
+    Returns:
+        The number, or None for no limit.
+
     Raises:
         ValueError: The setting is neither a positive whole number nor `off`.
     """
@@ -264,6 +270,9 @@ def parse_max_length(setting: int | str) -> int | None:
 def max_length_argument(text: str) -> int | None:
     """Parse a `--max-length` value for argparse.
 
+    Returns:
+        The number, or None for no limit.
+
     Raises:
         argparse.ArgumentTypeError: parse_max_length rejects the value.
     """
@@ -277,6 +286,9 @@ def parse_rules(setting: str) -> frozenset[Rule]:
     """Parse rule names, in any case, separated by spaces, commas or newlines.
 
     An empty setting names no rule.
+
+    Returns:
+        The rules named.
 
     Raises:
         ValueError: A name is not a rule's.
@@ -294,6 +306,9 @@ def parse_rules(setting: str) -> frozenset[Rule]:
 
 def rules_argument(text: str) -> frozenset[Rule]:
     """Parse a list of rules to skip for argparse.
+
+    Returns:
+        The rules named.
 
     Raises:
         argparse.ArgumentTypeError: parse_rules rejects the value.
@@ -348,6 +363,9 @@ def check_subject(  # noqa: PLR0913
             to a squash commit's subject.
         warn_plan_ids: Warn on an identifier such as `Phase 2`, `Slice 1a`, `S3` or
             `F1`. The pattern also matches names such as Amazon S3.
+
+    Returns:
+        The errors and warnings found.
     """
     line = _split(
         subject_line, max_length=max_length, allow_squash_suffix=allow_squash_suffix
