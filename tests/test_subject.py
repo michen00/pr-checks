@@ -137,6 +137,34 @@ def test_the_word_after_a_ticket_key_is_the_first_word() -> None:
     assert found.warnings == ["subject: subject may not be imperative ('added')"]
 
 
+@pytest.mark.parametrize(
+    ('spaced', 'plain'),
+    (
+        ('fix:  Added a thing', 'fix: Added a thing'),
+        ('fix: [PLT-12]  Added a thing', 'fix: [PLT-12] Added a thing'),
+        ('fix: add a thing. ', 'fix: add a thing.'),
+        ('fix:  add a thing ', 'fix: add a thing'),
+        ('fix:  ', 'fix: '),
+    ),
+)
+def test_extra_spaces_do_not_change_the_findings(spaced: str, plain: str) -> None:
+    """GitHub keeps the spaces typed in a title, so each rule reads past them."""
+    assert check_subject(spaced) == check_subject(plain)
+
+
+@pytest.mark.parametrize('title', (' Added a thing', '  deps:  Added a thing'))
+def test_a_leading_space_does_not_hide_the_first_word(title: str) -> None:
+    """The case and mood rules read past it when the form rule does not run."""
+    found = check_subject(title, skip={Rule.CONVENTIONAL})
+    assert _rules_reported(found) == {Rule.LOWERCASE, Rule.IMPERATIVE}
+
+
+def test_extra_spaces_count_toward_the_length() -> None:
+    """The length is that of the title as typed."""
+    found = check_subject('fix:  ' + 'a' * 45)
+    assert found.errors == ['subject: 51 chars exceeds hard max 50; cut at least 1']
+
+
 def test_scope_and_breaking_marker_parse() -> None:
     """A scoped, breaking-change subject parses cleanly."""
     found = check_subject('feat(api)!: drop legacy field')

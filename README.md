@@ -187,7 +187,7 @@ A pull request whose author's login ends in `[bot]`, such as Dependabot's, is no
 | `lowercase` | error | A capital letter at the start of the first word of the title's description |
 | `imperative` | warning | A first word that may not be imperative, such as `added` or `adding` |
 
-A title's description is the part after a `word(scope):` prefix, or the whole title when there is none, and its first word is read past a leading ticket key such as `[PLT-12]`. Each rule runs whatever the others find, so a title with no prefix is still checked for its length and its final period. `skip-title-rules` turns rules off by name.
+A title's description is the part after a `word(scope):` prefix, or the whole title when there is none, and its first word is read past a leading ticket key such as `[PLT-12]`. Each rule runs whatever the others find, so a title with no prefix is still checked for its length and its final period. Extra spaces count toward the length, but they hide neither a final period nor the first word. `skip-title-rules` turns rules off by name.
 
 ### Description rules
 
