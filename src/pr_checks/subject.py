@@ -99,7 +99,7 @@ _NON_IMPERATIVE = frozenset(
     }
 )
 
-_PLAN_ID = re.compile(r'\b(?:F\d+|S\d+|Phase\s*\d+|Slice\s*\w+)\b')
+_PLAN_ID = re.compile(r'\b(?:F\d+|S\d+|Phase\s*\d+|Slice(?:\s+\w+|\d\w*))\b')
 
 _TICKET_KEY = re.compile(r'^\[[A-Z][A-Z0-9]*-[0-9]+\]\s+')
 

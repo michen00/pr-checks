@@ -476,3 +476,15 @@ def test_a_plan_identifier_warns_only_when_asked(plan_id: str) -> None:
     assert found.warnings == [
         'subject: contains a plan identifier; keep it out of the subject'
     ]
+
+
+@pytest.mark.parametrize('plan_id', ('Slice1', 'Slice 1', 'Slice A', 'Slice two'))
+def test_a_slice_is_a_plan_identifier(plan_id: str) -> None:
+    """A slice is named by a number, a letter or a word."""
+    assert check_subject(f'feat: add {plan_id}', warn_plan_ids=True).warnings
+
+
+@pytest.mark.parametrize('word', ('Sliced', 'Slices', 'SliceHeader', 'Phases', 'S3x'))
+def test_a_longer_word_is_not_a_plan_identifier(word: str) -> None:
+    """A word that only begins as a plan identifier does is not one."""
+    assert not check_subject(f'feat: add {word} data', warn_plan_ids=True).warnings
