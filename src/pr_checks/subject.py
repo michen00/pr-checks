@@ -63,7 +63,7 @@ CONVENTIONAL_TYPES = (
 # A scope may hold any text but a closing parenthesis, spaces and capitals included.
 _CONVENTIONAL = re.compile(
     r'^(?:' + '|'.join(CONVENTIONAL_TYPES) + r')'
-    r'(?:\([^)]+\))?!?: (?P<subject>.+)$'
+    r'(?:\([^)]+\))?!?: (?=.*\S)(?P<subject>.+)$'
 )
 
 SUBJECT_MAX_DEFAULT = 50
@@ -101,7 +101,7 @@ _NON_IMPERATIVE = frozenset(
 
 _PLAN_ID = re.compile(r'\b(?:F\d+|S\d+|Phase\s*\d+|Slice\s*\w+)\b')
 
-_TICKET_KEY = re.compile(r'^\[[A-Z][A-Z0-9]*-[0-9]+\] ')
+_TICKET_KEY = re.compile(r'^\[[A-Z][A-Z0-9]*-[0-9]+\]\s+')
 
 # GitHub appends ' (#N)' to a squash commit's subject. The author did not type it.
 _SQUASH_SUFFIX = re.compile(r' \(#\d+\)$')
@@ -146,9 +146,9 @@ class _Line(NamedTuple):
     Attributes:
         text: The line as given.
         description: What follows a `type(scope): ` prefix, or the whole line when
-            it has none. Any word serves as the type here, so the case and mood
-            rules read past a prefix whether the Conventional Commit rule runs or
-            not.
+            it has none, without the spaces before it. Any word serves as the type
+            here, so the case and mood rules read past a prefix whether the
+            Conventional Commit rule runs or not.
         first_word: The description's first word, read past a `[KEY-123] ` ticket
             key.
         length: The characters counted against the maximum.
@@ -164,9 +164,10 @@ class _Line(NamedTuple):
 
 def _split(text: str, *, max_length: int | None, allow_squash_suffix: bool) -> _Line:
     """Split a subject line into the parts the rules read."""
-    prefix = _prefix(text)
-    rest = text[prefix.end :]
-    description = rest[2:] if prefix.kind and rest.startswith(': ') else text
+    typed = text.lstrip()
+    prefix = _prefix(typed)
+    rest = typed[prefix.end :]
+    description = rest[2:].lstrip() if prefix.kind and rest.startswith(': ') else typed
     first_word = _TICKET_KEY.sub('', description, count=1).partition(' ')[0]
     measured = _SQUASH_SUFFIX.sub('', text, count=1) if allow_squash_suffix else text
     return _Line(text, description, first_word, len(measured), max_length)
@@ -206,7 +207,7 @@ def _length_problem(line: _Line) -> str | None:
 
 def _period_problem(line: _Line) -> str | None:
     """Say that the line ends with a period, if it does."""
-    return 'must not end with a period' if line.text.endswith('.') else None
+    return 'must not end with a period' if line.text.rstrip().endswith('.') else None
 
 
 def _case_problem(line: _Line) -> str | None:
