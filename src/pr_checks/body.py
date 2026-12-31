@@ -92,6 +92,9 @@ def _lines(body: str) -> list[str]:
 
     `str.splitlines` also breaks on form feeds and Unicode separators, which the
     parser leaves inside a line.
+
+    Returns:
+        The lines, without their endings.
     """
     return body.replace('\r\n', '\n').replace('\r', '\n').split('\n')
 
@@ -115,6 +118,9 @@ def _has_unlabeled_fence(body: str) -> bool:
     The parser decides what is a fence: a run of backticks inside a longer fence,
     an indented code block or an HTML block is content, and only the whole block
     structure tells them apart.
+
+    Returns:
+        True if at least one fence has no tag.
     """
     return any(
         token.type == 'fence' and not token.info.strip()

@@ -184,7 +184,8 @@ def _resolve(
 ) -> tuple[subprocess.CompletedProcess[str], dict[str, str]]:
     """Run Release Tag's resolve step on a commit with ``subject`` and ``version``.
 
-    Returns the finished step and the outputs it wrote.
+    Returns:
+        The finished step and the outputs it wrote.
     """
     repo = tmp_path / 'repo'
     shutil.copytree(_ROOT / 'scripts' / 'release', repo / 'scripts' / 'release')
