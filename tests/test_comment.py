@@ -8,6 +8,7 @@ endpoint at all.
 import json
 import os
 import subprocess
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -48,8 +49,8 @@ esac
 def _run(  # noqa: PLR0913 -- keyword-only stub inputs
     tmp_path: Path,
     *,
-    warnings: dict[str, str] | None = None,
-    errors: dict[str, str] | None = None,
+    warnings: Mapping[str, str] | None = None,
+    errors: Mapping[str, str] | None = None,
     comments: tuple[tuple[int, str, str], ...] = (),
     pulls: tuple[dict[str, Any], ...] = (_OPEN_PULL,),
     findings_format: str | None = '1\n',
@@ -149,7 +150,7 @@ def test_no_findings_delete_the_comment(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize('warnings', ({}, None), ids=['empty', 'absent'])
 def test_a_clean_run_with_no_comment_writes_nothing(
-    tmp_path: Path, warnings: dict[str, str] | None
+    tmp_path: Path, warnings: Mapping[str, str] | None
 ) -> None:
     """With no findings and no comment, no write endpoint is called."""
     result = _run(tmp_path, warnings=warnings)
@@ -316,7 +317,9 @@ def test_warnings_alone_do_not_claim_a_failure(tmp_path: Path) -> None:
     ids=['warning', 'error', 'file name'],
 )
 def test_html_in_a_finding_renders_as_text(
-    tmp_path: Path, warnings: dict[str, str] | None, errors: dict[str, str] | None
+    tmp_path: Path,
+    warnings: Mapping[str, str] | None,
+    errors: Mapping[str, str] | None,
 ) -> None:
     """A finding can quote the author, so its HTML is escaped, as is a file's name."""
     result = _run(tmp_path, warnings=warnings, errors=errors)
@@ -445,7 +448,7 @@ def test_two_marked_comments_do_not_crash_the_lookup(tmp_path: Path) -> None:
 
 # -- The action and the workflow that calls it --
 
-_ACTION: dict[str, Any] = yaml.safe_load(
+_ACTION: Mapping[str, Any] = yaml.safe_load(
     (_ROOT / 'comment' / 'action.yml').read_text(encoding='utf-8')
 )
 

@@ -14,6 +14,7 @@ __all__ = ('main',)
 
 import argparse
 import os
+from typing import TYPE_CHECKING
 
 from .subject import (
     SUBJECT_MAX_DEFAULT,
@@ -24,8 +25,11 @@ from .subject import (
     unchecked_note,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Sequence
 
-def main(argv: list[str] | None = None) -> int:
+
+def main(argv: Sequence[str] | None = None) -> int:
     """Check the title and return a process exit code."""
     parser = argparse.ArgumentParser(description='Check a pull request title.')
     parser.add_argument(

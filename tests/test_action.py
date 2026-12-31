@@ -10,6 +10,7 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -19,7 +20,7 @@ import yaml
 __all__ = ()
 
 _ROOT = Path(__file__).resolve().parents[1]
-_ACTION: dict[str, Any] = yaml.safe_load(
+_ACTION: Mapping[str, Any] = yaml.safe_load(
     (_ROOT / 'action.yml').read_text(encoding='utf-8')
 )
 _EXPRESSION = re.compile(r'\$\{\{\s*(.*?)\s*\}\}')
@@ -41,7 +42,7 @@ def _check(tmp_path: Path, **inputs: str) -> subprocess.CompletedProcess[str]:
         name: str(spec.get('default', '')) for name, spec in _ACTION['inputs'].items()
     }
     values.update(_PULL_REQUEST)
-    values.update({name.replace('_', '-'): value for name, value in inputs.items()})
+    values.update((name.replace('_', '-'), value) for name, value in inputs.items())
     context = {f'inputs.{name}': value for name, value in values.items()}
     context['github.action_path'] = str(_ROOT)
     context['runner.temp'] = str(tmp_path)
@@ -131,7 +132,7 @@ def test_the_defaults_check_the_title_and_body(tmp_path: Path) -> None:
     ),
 )
 def test_an_input_reaches_the_checks(
-    tmp_path: Path, inputs: dict[str, str], code: int, printed: str
+    tmp_path: Path, inputs: Mapping[str, str], code: int, printed: str
 ) -> None:
     """Changing an input changes what the checks do."""
     result = _check(tmp_path, **inputs)

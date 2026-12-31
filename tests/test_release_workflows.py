@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import tomllib
+from collections.abc import Mapping
 from pathlib import Path
 from typing import Any
 
@@ -31,13 +32,13 @@ def _workflow(name: str) -> dict[Any, Any]:
     return document
 
 
-def _triggers(workflow: dict[Any, Any]) -> dict[str, Any]:
+def _triggers(workflow: Mapping[Any, Any]) -> dict[str, Any]:
     """Return a workflow's `on:` mapping, which YAML 1.1 parses as the key True."""
     triggers: dict[str, Any] = workflow['on'] if 'on' in workflow else workflow[True]
     return triggers
 
 
-def _steps(workflow: dict[Any, Any], job: str) -> dict[str, dict[str, Any]]:
+def _steps(workflow: Mapping[Any, Any], job: str) -> dict[str, dict[str, Any]]:
     """Return a job's steps keyed by name."""
     return {step.get('name', ''): step for step in workflow['jobs'][job]['steps']}
 
@@ -45,10 +46,10 @@ def _steps(workflow: dict[Any, Any], job: str) -> dict[str, dict[str, Any]]:
 def _names(setting: str) -> set[str]:
     """Return the names in a comma- or newline-separated list, in lowercase."""
     return {
-        name.strip().lower()
+        stripped.lower()
         for line in setting.splitlines()
         for name in line.split(',')
-        if name.strip()
+        if (stripped := name.strip())
     }
 
 
@@ -174,7 +175,7 @@ def test_the_worthiness_gate_counts_the_groups_cliff_toml_releases() -> None:
         for parser in config['git']['commit_parsers']
         if 'group' in parser
     }
-    indexes = [groups[f'^{kind}'][5:7] for kind in ('feat', 'fix', 'perf', 'revert')]
+    indexes = (groups[f'^{kind}'][5:7] for kind in ('feat', 'fix', 'perf', 'revert'))
     script = _steps(_workflow('release-pr.yml'), 'resolve')['Resolve release version']
     assert f'^<!-- ({"|".join(indexes)}) -->' in script['run']
 
@@ -204,9 +205,9 @@ def _resolve(
         'GIT_COMMITTER_EMAIL': 'noreply@github.com',
     }
     for args in (
-        ['init', '-q', '-b', 'main'],
-        ['add', '.'],
-        ['commit', '-qm', subject],
+        ('init', '-q', '-b', 'main'),
+        ('add', '.'),
+        ('commit', '-qm', subject),
     ):
         subprocess.run(['git', *args], cwd=repo, env=env, check=True)
     output = tmp_path / 'output'
@@ -241,7 +242,7 @@ def _resolve(
     ids=['squash-merged', 'rebase-merged'],
 )
 def test_release_tag_tags_the_release_its_commit_names(
-    tmp_path: Path, subject: str, version: str, expected: dict[str, str]
+    tmp_path: Path, subject: str, version: str, expected: Mapping[str, str]
 ) -> None:
     """The tag comes from the commit's subject, and the major tag from the tag."""
     result, outputs = _resolve(tmp_path, subject, version)
@@ -287,8 +288,8 @@ def _check_branch(
         'GIT_COMMITTER_EMAIL': 'noreply@github.com',
     }
     for args in (
-        ['init', '-q', '-b', 'main'],
-        ['commit', '-q', '--allow-empty', '-m', 'x'],
+        ('init', '-q', '-b', 'main'),
+        ('commit', '-q', '--allow-empty', '-m', 'x'),
     ):
         subprocess.run(['git', *args], cwd=repo, env=env, check=True)
     (tmp_path / 'bin').mkdir()

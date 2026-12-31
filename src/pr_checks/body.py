@@ -30,7 +30,7 @@ from markdown_it import MarkdownIt
 from .findings import Findings
 
 if TYPE_CHECKING:
-    from collections.abc import Sequence
+    from collections.abc import Iterable, Sequence
 
 _HTML_TAGS = frozenset(
     {
@@ -81,8 +81,9 @@ def _markdownlint_scaffolding(text: str) -> str | None:
     GitHub does not lint a pull request body, so a directive in one is left over
     from a template. The scan is line by line, so a match never spans a newline.
     """
+    search = _MARKDOWNLINT.search
     for line in text.splitlines():
-        if (match := _MARKDOWNLINT.search(line)) is not None:
+        if (match := search(line)) is not None:
             return match.group(0)
     return None
 
@@ -134,7 +135,7 @@ def _has_heading(body: str, section: str) -> bool:
     return re.search(pattern, body, re.IGNORECASE | re.MULTILINE) is not None
 
 
-def check_body(body: str, required: Sequence[str] = ()) -> Findings:
+def check_body(body: str, required: Iterable[str] = ()) -> Findings:
     """Check a pull request body for the `required` sections and leftover text."""
     found = Findings()
     found.warnings.extend(
@@ -167,7 +168,7 @@ def check_body(body: str, required: Sequence[str] = ()) -> Findings:
     return found
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Check the body and return a process exit code."""
     parser = argparse.ArgumentParser(description='Check a pull request body.')
     parser.add_argument(
@@ -178,7 +179,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         '--require',
         nargs='*',
-        default=[],
+        default=(),
         metavar='SECTION',
         help='level-two headings to expect (default: none)',
     )

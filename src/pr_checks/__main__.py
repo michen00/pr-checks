@@ -41,6 +41,8 @@ from .subject import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping, Sequence
+
     from .findings import Findings
 
 FINDINGS_FORMAT = 1
@@ -49,8 +51,7 @@ FINDINGS_FORMAT = 1
 
 def _boolean(text: str) -> bool:
     """Parse an action input's `true` or `false`, in any case."""
-    value = text.strip().lower()
-    if value not in {'true', 'false'}:
+    if (value := text.strip().lower()) not in {'true', 'false'}:
         message = f'expected true or false, not {text!r}'
         raise argparse.ArgumentTypeError(message)
     return value == 'true'
@@ -145,7 +146,7 @@ def _verdict(check: str, found: Findings, *, unchecked: str = '') -> str:
     return verdict + unchecked
 
 
-def _record(results: dict[str, Findings], directory: Path) -> None:
+def _record(results: Mapping[str, Findings], directory: Path) -> None:
     """Write every check's findings, then the format file that marks them complete."""
     directory.mkdir(parents=True, exist_ok=True)
     for check, found in results.items():
@@ -153,7 +154,7 @@ def _record(results: dict[str, Findings], directory: Path) -> None:
     (directory / 'format').write_text(f'{FINDINGS_FORMAT}\n', encoding='utf-8')
 
 
-def main(argv: list[str] | None = None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     """Run the enabled checks and return a process exit code."""
     parser = _parser()
     args = parser.parse_args(argv)
@@ -174,11 +175,11 @@ def main(argv: list[str] | None = None) -> int:
                 warn_plan_ids=args.warn_plan_ids,
             )
         if args.check_body:
-            sections = [
-                line.strip()
+            sections = (
+                section
                 for line in args.required_sections.splitlines()
-                if line.strip()
-            ]
+                if (section := line.strip())
+            )
             results['body'] = check_body(os.environ.get('PR_BODY', ''), sections)
     title_unchecked = unchecked_note(args.skip_title_rules, args.max_length)
     for check, found in results.items():

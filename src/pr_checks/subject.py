@@ -295,8 +295,7 @@ def parse_rules(setting: str) -> frozenset[Rule]:
     """
     names = [name for name in _RULE_SEPARATOR.split(setting.lower()) if name]
     known = {rule.value for rule in Rule}
-    unknown = [name for name in names if name not in known]
-    if unknown:
+    if unknown := [name for name in names if name not in known]:
         noun = 'rule' if len(unknown) == 1 else 'rules'
         listed = ', '.join(repr(name) for name in unknown)
         message = f'unknown {noun} {listed}; the rules are {", ".join(Rule)}'

@@ -9,6 +9,7 @@ test_workflow_injection.py.
 
 import os
 import subprocess
+from collections.abc import Collection, Iterator, Mapping
 from pathlib import Path
 from typing import Any
 
@@ -35,13 +36,13 @@ def _workflow(name: str) -> dict[Any, Any]:
     return _load(_WORKFLOWS / name)
 
 
-def _triggers(workflow: dict[Any, Any]) -> dict[str, Any]:
+def _triggers(workflow: Mapping[Any, Any]) -> dict[str, Any]:
     """Return a workflow's `on:` mapping, which YAML 1.1 parses as the key True."""
     triggers: dict[str, Any] = workflow['on'] if 'on' in workflow else workflow[True]
     return triggers
 
 
-def _steps(workflow: dict[Any, Any], job: str) -> dict[str, dict[str, Any]]:
+def _steps(workflow: Mapping[Any, Any], job: str) -> dict[str, dict[str, Any]]:
     """Return a job's steps keyed by name."""
     return {step.get('name', ''): step for step in workflow['jobs'][job]['steps']}
 
@@ -55,20 +56,20 @@ def _write_scopes(permissions: object) -> set[str]:
     return set()
 
 
-def _writes(workflow: dict[Any, Any]) -> bool:
+def _writes(workflow: Mapping[Any, Any]) -> bool:
     """Return whether the workflow or any of its jobs grants a write scope."""
     return bool(_write_scopes(workflow.get('permissions'))) or any(
         _write_scopes(job.get('permissions')) for job in workflow['jobs'].values()
     )
 
 
-def _pull_request_workflows() -> list[Any]:
+def _pull_request_workflows() -> Iterator[Any]:
     """Return every workflow triggered by `pull_request`, as one parameter each."""
-    return [
+    return (
         pytest.param(path, id=path.name)
         for path in sorted(_WORKFLOWS.glob('*.y*ml'))
         if 'pull_request' in _triggers(_load(path))
-    ]
+    )
 
 
 @pytest.mark.parametrize(
@@ -304,7 +305,7 @@ def _provenance(  # noqa: PLR0913 -- keyword-only stub inputs
     total: str | None = None,
     head: str | None = None,
     event_head: str | None = None,
-    pushes: list[str] | None = None,
+    pushes: Collection[str] | None = None,
 ) -> tuple[subprocess.CompletedProcess[str], dict[str, str], list[str]]:
     """Run the provenance step on ``repo``'s branch as pull request 7.
 
@@ -388,7 +389,7 @@ def _provenance(  # noqa: PLR0913 -- keyword-only stub inputs
             'EVENT_HEAD': reported if event_head is None else event_head,
             'HEAD_REF': 'bump',
             'FAKE_PUSHES': ''.join(
-                f'{push}\n' for push in pushes or [_created(reported)]
+                f'{push}\n' for push in pushes or (_created(reported),)
             ),
             'FAKE_ROWS': ''.join(f'{row}\n' for row in rows),
             'FAKE_TOTAL': str(len(rows)) if total is None else total,
@@ -579,7 +580,7 @@ def test_a_plain_commit_pushed_by_anyone_but_dependabot_or_an_admin_holds(
     created = _tip(repo)
     _write(repo, 'c.txt', 'c, changed by someone posing as Dependabot')
     _git(repo, 'commit', '-qam', 'build: bump c')
-    pushes = [_pushed(pusher, created, _tip(repo)), _created(created)]
+    pushes = _pushed(pusher, created, _tip(repo)), _created(created)
     result, outputs, _ = _provenance(tmp_path, repo, pushes=pushes)
     assert result.returncode == 0, result.stderr
     assert outputs == {'trusted': 'false'}
@@ -597,7 +598,7 @@ def test_a_clean_merge_pushed_by_an_app_keeps_the_pull_request_trusted(
     repo = _dependabot_branch(tmp_path)
     created = _tip(repo)
     _git(repo, 'merge', '-q', '--no-ff', '--no-edit', 'main', author=_APP)
-    pushes = [_pushed(_APP, created, _tip(repo)), _created(created)]
+    pushes = _pushed(_APP, created, _tip(repo)), _created(created)
     result, outputs, looked_up = _provenance(tmp_path, repo, pushes=pushes)
     assert result.returncode == 0, result.stderr
     assert outputs['trusted'] == 'true', result.stdout
@@ -613,7 +614,7 @@ def test_a_plain_commit_hidden_behind_a_clean_merge_holds(tmp_path: Path) -> Non
     _git(repo, 'commit', '-qam', 'build: bump c')
     _git(repo, 'switch', '-q', 'bump')
     _git(repo, 'merge', '-q', '--no-ff', '--no-edit', 'smuggled', author=_APP)
-    pushes = [_pushed(_APP, created, _tip(repo)), _created(created)]
+    pushes = _pushed(_APP, created, _tip(repo)), _created(created)
     result, outputs, _ = _provenance(tmp_path, repo, pushes=pushes)
     assert result.returncode == 0, result.stderr
     assert outputs == {'trusted': 'false'}
@@ -632,11 +633,11 @@ def test_a_held_push_stays_held_after_a_clean_push(tmp_path: Path) -> None:
     _git(repo, 'commit', '-qam', 'build: bump c')
     smuggled = _tip(repo)
     _git(repo, 'merge', '-q', '--no-ff', '--no-edit', 'main', author=_APP)
-    pushes = [
+    pushes = (
         _pushed(_APP, smuggled, _tip(repo)),
         _pushed(_APP, created, smuggled),
         _created(created),
-    ]
+    )
     result, outputs, _ = _provenance(tmp_path, repo, pushes=pushes)
     assert result.returncode == 0, result.stderr
     assert outputs == {'trusted': 'false'}
@@ -653,7 +654,7 @@ def test_a_merge_authored_as_an_admin_passes_only_when_an_admin_pushed_it(
     repo = _dependabot_branch(tmp_path)
     created = _tip(repo)
     _resolved_merge(repo, _ADMIN)
-    pushes = [_pushed(pusher, created, _tip(repo)), _created(created)]
+    pushes = _pushed(pusher, created, _tip(repo)), _created(created)
     result, outputs, _ = _provenance(tmp_path, repo, pushes=pushes)
     assert result.returncode == 0, result.stderr
     assert outputs['trusted'] == trusted, result.stdout
@@ -664,7 +665,7 @@ def test_a_change_other_than_a_push_holds(tmp_path: Path) -> None:
     repo = _dependabot_branch(tmp_path)
     created = _tip(repo)
     _git(repo, 'merge', '-q', '--no-ff', '--no-edit', 'main', author=_APP)
-    pushes = [_pushed(_APP, created, _tip(repo), change='pr_merge'), _created(created)]
+    pushes = _pushed(_APP, created, _tip(repo), change='pr_merge'), _created(created)
     result, outputs, _ = _provenance(tmp_path, repo, pushes=pushes)
     assert result.returncode == 0, result.stderr
     assert outputs == {'trusted': 'false'}
@@ -677,11 +678,11 @@ def test_only_pushes_since_the_branch_was_last_created_count(tmp_path: Path) -> 
     Their commits are made up here, so reading them would fail the step.
     """
     repo = _dependabot_branch(tmp_path)
-    pushes = [
+    pushes = (
         _created(_tip(repo)),
         _pushed(_NON_ADMIN, 'e' * 40, 'f' * 40),
         _created('e' * 40),
-    ]
+    )
     result, outputs, looked_up = _provenance(tmp_path, repo, pushes=pushes)
     assert result.returncode == 0, result.stderr
     assert outputs['trusted'] == 'true', result.stdout
@@ -691,7 +692,7 @@ def test_only_pushes_since_the_branch_was_last_created_count(tmp_path: Path) -> 
 def test_a_push_history_that_does_not_reach_the_head_holds(tmp_path: Path) -> None:
     """A history whose newest push is not the head is read again, then holds."""
     repo = _dependabot_branch(tmp_path)
-    pushes = [_created(_git(repo, 'rev-parse', 'main'))]
+    pushes = (_created(_git(repo, 'rev-parse', 'main')),)
     result, outputs, _ = _provenance(tmp_path, repo, pushes=pushes)
     assert result.returncode == 0, result.stderr
     assert outputs == {'trusted': 'false'}
@@ -713,7 +714,7 @@ def test_a_push_history_with_a_gap_holds(tmp_path: Path) -> None:
     _git(repo, 'commit', '-qam', 'build: bump c')
     smuggled = _tip(repo)
     _git(repo, 'merge', '-q', '--no-ff', '--no-edit', 'main', author=_APP)
-    pushes = [_pushed(_APP, smuggled, _tip(repo)), _created(created)]
+    pushes = _pushed(_APP, smuggled, _tip(repo)), _created(created)
     result, outputs, _ = _provenance(tmp_path, repo, pushes=pushes)
     assert result.returncode == 0, result.stderr
     assert outputs == {'trusted': 'false'}
@@ -725,7 +726,7 @@ def test_a_push_history_that_does_not_reach_the_creation_holds(
 ) -> None:
     """A history with no branch creation may be missing the pushes that matter."""
     repo = _dependabot_branch(tmp_path)
-    pushes = [_pushed('dependabot[bot]', 'e' * 40, _tip(repo))]
+    pushes = (_pushed('dependabot[bot]', 'e' * 40, _tip(repo)),)
     result, outputs, _ = _provenance(tmp_path, repo, pushes=pushes)
     assert result.returncode == 0, result.stderr
     assert outputs == {'trusted': 'false'}

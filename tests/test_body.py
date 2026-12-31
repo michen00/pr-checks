@@ -32,7 +32,7 @@ def test_a_body_is_checked_against_the_sections_the_caller_names() -> None:
     A missing section advises rather than blocks, because a small change may not
     need it.
     """
-    found = check_body(_GOOD_BODY, ['Summary', 'Testing', 'Review focus'])
+    found = check_body(_GOOD_BODY, ('Summary', 'Testing', 'Review focus'))
 
     assert not check_body(_GOOD_BODY, _SECTIONS).warnings
     assert found.ok
