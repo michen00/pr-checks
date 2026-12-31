@@ -81,8 +81,9 @@ def _markdownlint_scaffolding(text: str) -> str | None:
     GitHub does not lint a pull request body, so a directive in one is left over
     from a template. The scan is line by line, so a match never spans a newline.
     """
+    search = _MARKDOWNLINT.search
     for line in text.splitlines():
-        if (match := _MARKDOWNLINT.search(line)) is not None:
+        if (match := search(line)) is not None:
             return match.group(0)
     return None
 
