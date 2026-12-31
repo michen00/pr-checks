@@ -67,6 +67,53 @@ def test_a_heading_with_extra_text_is_accepted() -> None:
     assert not check_body(body, _SECTIONS).warnings
 
 
+@pytest.mark.parametrize(
+    ('section', 'heading', 'present'),
+    (
+        ('Why?', '## Why?', True),
+        ('Why?', '## Why? Because it broke', True),
+        ('Why?', '## Why', False),
+        ('Summary (required)', '## Summary (required)', True),
+        ('Summary (required)', '## Summary', False),
+        ('Test', '## Test: what ran', True),
+        ('Test', '## Testing', False),
+    ),
+)
+def test_a_section_ends_where_its_name_does(
+    section: str, heading: str, *, present: bool
+) -> None:
+    """A heading has to hold the whole name, whatever character the name ends in."""
+    found = check_body(f'{heading}\n\nwhy\n', (section,))
+    assert (not found.warnings) is present
+
+
+@pytest.mark.parametrize(
+    'example',
+    (
+        pytest.param('```markdown\n## Summary\n```\n', id='backtick fence'),
+        pytest.param('~~~markdown\n## Summary\n~~~\n', id='tilde fence'),
+        pytest.param(
+            '````markdown\n```text\nx\n```\n## Summary\n````\n',
+            id='after a nested fence',
+        ),
+        pytest.param('```sh\nmake test\n\n## Summary\n', id='unclosed fence'),
+    ),
+)
+def test_a_heading_in_a_code_block_does_not_satisfy(example: str) -> None:
+    """A heading shown as code is an example, and a real one beside it counts."""
+    found = check_body(example, ('Summary',))
+    assert [w.split(' — ')[0] for w in found.warnings] == [
+        "missing template section '## Summary'"
+    ]
+    assert not check_body(f'## Summary\n\nwhy\n\n{example}', ('Summary',)).warnings
+
+
+def test_a_section_named_with_a_code_span_is_found() -> None:
+    """A code span in a heading is part of its text."""
+    body = '## Changes to `main`\n\nwhy\n'
+    assert not check_body(body, ('Changes to `main`',)).warnings
+
+
 # -- Fences: an untagged fence blocks --
 
 
